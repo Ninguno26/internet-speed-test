@@ -21,7 +21,18 @@ svg{display:block;width:100%;height:auto}.needle{transform-origin:140px 140px;tr
 button{color:#22d3ee;background:transparent;border:2px solid #22d3ee;border-radius:30px;padding:15px 40px;font-size:17px;font-weight:bold;cursor:pointer}
 button:hover:not(:disabled){background:#22d3ee;color:#101216}
 button:disabled{opacity:.5;cursor:default}
-#summary{margin:20px auto;color:#c1cbd5;max-width:700px;line-height:1.55}
+#summary{margin:20px auto;color:#c1cbd5;max-width:760px;line-height:1.55}
+#summary:empty{display:none}
+#summary.quality{padding:20px 24px;border:1px solid #343940;border-radius:12px;background:#171b20;}
+#summary .quality-heading{font-size:clamp(20px,3vw,26px);font-weight:normal;color:#f4f5f7;margin:0 0 10px}
+#summary .quality-heading strong{font-weight:800;letter-spacing:0}
+#summary .quality-symbol{display:inline-block;width:38px;height:30px;vertical-align:-8px;margin-right:8px;overflow:visible}
+#summary .quality-symbol .dial-mark{fill:none;stroke:#9da7b4;stroke-width:3.4;stroke-linecap:butt}
+#summary .quality-symbol .dial-needle{stroke:currentColor;fill:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#summary .quality-description{margin:0;color:#dce1e7;font-size:16px}
+#summary .quality-limits{font-size:14px;color:#c1cbd5;margin:12px 0 0}
+#summary .quality-note{font-size:12px;color:#aab4c0;margin:12px 0 0}
+.quality-3{color:#4ade80}.quality-2{color:#a3e635}.quality-1{color:#fbbf24}.quality-0{color:#fb7185}
 footer{font-size:12px;line-height:1.6;color:#9da7b4;margin:25px auto;max-width:620px}
 @keyframes appear{from{opacity:0}to{opacity:1}}
 @media(max-width:500px){main{padding:20px 10px}.step{font-size:10px}#dashboard{min-height:280px}.gauge{width:310px}}
@@ -35,8 +46,8 @@ footer{font-size:12px;line-height:1.6;color:#9da7b4;margin:25px auto;max-width:6
 <div id="server"></div>
 <div id="progress"><div class="step">DESCARGA</div><div class="step">SUBIDA</div><div class="step">PING</div><div class="step">JITTER</div></div>
 <div id="dashboard"></div>
-<button id="start">INICIAR PRUEBA</button>
 <div id="summary" aria-live="polite"></div>
+<button id="start">INICIAR PRUEBA</button>
 <details id="diagnostics" hidden style="max-width:680px;margin:20px auto;text-align:left;background:#1a2028;padding:15px;border-radius:10px">
 <summary style="cursor:pointer">Ver motivo técnico y comprobar servidores</summary>
 <p>Abre el archivo descargado desde el Explorador de archivos con Chrome o Edge, no desde una previsualización. Comprueba si puedes acceder a <a href="https://librespeed.org/" target="_blank" rel="noopener" style="color:#67e8f9">LibreSpeed</a> o <a href="https://speed.cloudflare.com/" target="_blank" rel="noopener" style="color:#67e8f9">Cloudflare Speed Test</a>.</p>
@@ -197,8 +208,75 @@ async function jitter(server){
  for(let n=0;n<18;n++){let now=await latency(server);differences.push(Math.abs(now-last));last=now;update(3,mean(differences));await sleep(130);}
  return mean(differences);
 }
+// Clasificación orientativa propia; la peor de las cuatro métricas limita la valoración.
+function classifyConnection(results){
+ const [download,upload,pingMs,jitterMs]=results;
+ if(results.length!==4||!results.every(v=>Number.isFinite(v)&&v>=0))return null;
+ const ratings=[
+  download>=100?3:download>=25?2:download>=5?1:0,
+  upload>=20?3:upload>=5?2:upload>=1?1:0,
+  pingMs<=40?3:pingMs<=100?2:pingMs<=200?1:0,
+  jitterMs<=10?3:jitterMs<=30?2:jitterMs<=60?1:0
+ ];
+ const level=Math.min(...ratings);
+ const labels=["muy lenta","lenta","rápida","muy rápida"];
+ const descriptions=[
+  "Es probable que encuentres dificultades en alguna actividad que requiera una conexión estable o rápida. La navegación básica o la mensajería podrían funcionar, pero las videollamadas, las descargas, el vídeo en alta resolución o los juegos en línea pueden sufrir interrupciones.",
+  "La conexión puede ser suficiente para tareas cotidianas, pero alguna de las mediciones indica que podría tener limitaciones para videoconferencias, videojuegos o varios dispositivos a la vez.",
+  "Debería ser suficiente para ver vídeos en alta definición, realizar videoconferencias y jugar en línea, aunque el uso simultáneo de muchos dispositivos podría afectar al rendimiento.",
+  "Debería tener suficiente capacidad para transmitir vídeos en alta resolución, realizar videoconferencias y jugar en línea desde distintos dispositivos al mismo tiempo."
+ ];
+ const limitations=[
+  "La velocidad de descarga puede limitar la reproducción de vídeos y retrasar las descargas.",
+  "La velocidad de subida puede dificultar el envío de archivos y la transmisión de tu imagen en las videollamadas.",
+  "El ping elevado puede provocar retrasos en los videojuegos y en las comunicaciones en tiempo real.",
+  "El jitter elevado puede causar irregularidades en el audio, las videollamadas y los videojuegos en línea."
+ ];
+ return {level,label:labels[level],description:descriptions[level],limitations:limitations.filter((_,i)=>ratings[i]===level&&level<=1)};
+}
+function qualitySymbol(level){
+ const ns="http://www.w3.org/2000/svg";
+ const svg=document.createElementNS(ns,"svg");
+ svg.setAttribute("class","quality-symbol quality-"+level);
+ svg.setAttribute("viewBox","0 0 42 32");
+ svg.setAttribute("aria-hidden","true");
+ const el=(name,attrs)=>{const n=document.createElementNS(ns,name);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,String(v)));return n;};
+ // Icono inspirado en el velocímetro Wi-Fi: dos arcos concéntricos
+ // y una aguja que nace del punto inferior y atraviesa los arcos.
+ const polar=(r,a)=>[21+r*Math.sin(a*Math.PI/180),25-r*Math.cos(a*Math.PI/180)];
+ for(const r of [17,10]){
+  const p=polar(r,-59),q=polar(r,59);
+  svg.append(el("path",{d:"M "+p.join(" ")+" A "+r+" "+r+" 0 0 1 "+q.join(" "),class:"dial-mark"}));
+ }
+ const rotation=[-48,-16,16,48][level];
+ const needle=el("g",{transform:"rotate("+rotation+" 21 25)"});
+ // El borde oscuro deja un pequeño hueco en los arcos detrás de la aguja.
+ needle.append(el("path",{d:"M 21 4 L 23.2 25 L 18.8 25 Z",fill:"currentColor",stroke:"#171b20","stroke-width":3,"stroke-linejoin":"round"}));
+ needle.append(el("path",{d:"M 21 4 L 23.2 25 L 18.8 25 Z",fill:"currentColor","stroke-linejoin":"round"}));
+ svg.append(needle,el("circle",{cx:21,cy:25,r:3,fill:"currentColor"}));
+ return svg;
+}
+function showQuality(results){
+ const q=classifyConnection(results);
+ summary.className="";
+ summary.replaceChildren();
+ if(!q){summary.textContent="No hay cuatro mediciones válidas para valorar la conexión.";return;}
+ summary.className="quality";
+ const heading=document.createElement("h2");heading.className="quality-heading";
+ heading.append(qualitySymbol(q.level),"Tu conexión a Internet es ");
+ const strong=document.createElement("strong");strong.className="quality-"+q.level;strong.textContent=q.label;heading.append(strong,".");
+ const body=document.createElement("p");body.className="quality-description";body.textContent=q.description;
+ summary.append(heading,body);
+ if(q.limitations.length){
+  const limits=document.createElement("p");limits.className="quality-limits";limits.textContent=q.limitations.join(" ");summary.append(limits);
+ }
+ const note=document.createElement("p");note.className="quality-note";
+ note.textContent="Valoración orientativa basada en las cuatro mediciones; la métrica más limitante determina la categoría. El rendimiento real depende también de los dispositivos y del uso.";
+ summary.append(note);
+}
+
 async function run(){
- failures.length=0; modes.clear(); $("diagnostics").hidden=true; button.disabled=true;button.textContent="PRUEBA EN CURSO";summary.textContent="";serverText.textContent="";
+ failures.length=0; modes.clear(); $("diagnostics").hidden=true; button.disabled=true;button.textContent="PRUEBA EN CURSO";summary.className="";summary.textContent="";serverText.textContent="";
  dashboard.className="";dashboard.replaceChildren(gauge(0));document.querySelectorAll(".step").forEach(el=>el.className="step");
  statusText.textContent="Buscando servidores disponibles…";
  try{
@@ -218,12 +296,12 @@ async function run(){
     dashboard.className="results";dashboard.replaceChildren(...results.map((v,i)=>gauge(i,v)));
     document.querySelectorAll(".step").forEach(el=>el.className="step done");
     statusText.textContent="RESULTADOS DE LA PRUEBA";
-    summary.textContent="Mediciones completadas con el mismo servidor. Resultados estimados mediante transferencias HTTP reales.";
+    showQuality(results);
     success=true;break;
    }catch(e){failures.push(selected.name+": "+(e.message||e.name));console.warn(selected.name,e);statusText.textContent="Servidor no disponible. Probando otro…";await sleep(350);}
   }
   if(!success)throw Error("Los servidores no pudieron completar todas las mediciones.");
- }catch(e){statusText.textContent="No se ha podido completar la prueba";summary.textContent=e.message; $("diagnostics").hidden=false; $("details").textContent="Origen: "+location.protocol+"\n"+failures.join("\n"); document.querySelectorAll(".step").forEach(el=>el.className="step");dashboard.className="";dashboard.replaceChildren(gauge(0));}
+ }catch(e){statusText.textContent="No se ha podido completar la prueba";summary.className=""; summary.textContent=e.message; $("diagnostics").hidden=false; $("details").textContent="Origen: "+location.protocol+"\n"+failures.join("\n"); document.querySelectorAll(".step").forEach(el=>el.className="step");dashboard.className="";dashboard.replaceChildren(gauge(0));}
  finally{button.disabled=false;button.textContent="REPETIR PRUEBA";}
 }
 button.addEventListener("click",run);dashboard.appendChild(gauge(0));
