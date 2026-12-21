@@ -1959,5 +1959,44 @@ dashboard.appendChild(gauge(0));
 
 </script>
 
+    <script>
+{
+    const previousMetric = displayMetric;
+
+    displayMetric = function(i, raw) {
+
+        if (i !== 2 && i !== 3) {
+            return previousMetric(i, raw);
+        }
+
+        const units = [
+            [3153600000000, "si", 10],
+            [315360000000, "de", 10],
+            [157680000000, "l", 2],
+            [31536000000, "a", 5],
+            [2592000000, "m", 13],
+            [86400000, "d", 30],
+            [3600000, "h", 24],
+            [60000, "min", 60],
+            [1000, "s", 60],
+            [1, "ms", 1000]
+        ];
+
+        for (const [divisor, unit, scale] of units) {
+
+            if (raw >= divisor || unit === "ms") {
+
+                const value = raw / divisor;
+
+                const max = value > scale
+                    ? 10 ** Math.ceil(Math.log10(value))
+                    : scale;
+
+                return { value, unit, max };
+            }
+        }
+    };
+}
+</script>
 </body>
 </html>
