@@ -312,12 +312,14 @@ footer {
 <button id="start">INICIAR PRUEBA</button>
 
 <div id="numberSelector">
+
     <label for="numberSystem">Sistema numérico:</label>
 
     <select id="numberSystem">
         <option value="europeo">Europeo</option>
         <option value="ingles">Inglés</option>
     </select>
+
 </div>
 
 <button id="labToggle"
@@ -376,7 +378,7 @@ footer {
     style="max-width:680px;margin:20px auto;text-align:left;background:#1a2028;padding:15px;border-radius:10px">
 
     <summary style="cursor:pointer">
-        Ver motivo técnico y comprobar servidores
+        Ver información técnica
     </summary>
 
     <pre id="details"
@@ -474,7 +476,7 @@ const units = [
     "Qtbs"
 ];
 
-/* SISTEMA INGLÉS: ESCALA CORTA */
+/* SISTEMA INGLÉS */
 
 const english = [
     "",
@@ -495,7 +497,7 @@ const english = [
     "CUATRZD"
 ];
 
-/* SISTEMA EUROPEO: ESCALA LARGA */
+/* SISTEMA EUROPEO */
 
 const european = [
     "",
@@ -531,7 +533,7 @@ const european = [
 
 let europeanMode = true;
 
-/* CONVERSIÓN DE DESCARGA Y SUBIDA */
+/* CONVERTIR DESCARGA Y SUBIDA */
 
 function convertSpeed(mbps) {
 
@@ -568,28 +570,35 @@ function convertSpeed(mbps) {
         }
     }
 
-    let value = mbps / (10 ** exponent);
-
-    if (value >= 1000 && index < units.length - 1) {
-        value = Math.min(value, 999.99);
-    }
-
-    return { value, unit };
+    return {
+        value: mbps / (10 ** exponent),
+        unit
+    };
 }
 
-/* CONVERSIÓN AUTOMÁTICA DEL PING */
+/* CONVERTIR PING Y JITTER */
 
 function convertPing(ms) {
 
-    // Días: a partir de 24 horas.
+    const segundo = 1000;
+    const minuto = segundo * 60;
+    const hora = minuto * 60;
+    const dia = hora * 24;
+    const mes = dia * 30;
+    const año = dia * 365;
+    const lustro = año * 5;
+    const decada = año * 10;
+    const siglo = año * 100;
 
-    if (ms >= 86400000) {
+    // SIGLOS
 
-        const value = ms / 86400000;
+    if (ms >= siglo) {
+
+        const value = ms / siglo;
 
         return {
-            value: value,
-            unit: "d",
+            value,
+            unit: "si",
             max: Math.max(
                 10,
                 10 ** Math.ceil(Math.log10(value))
@@ -597,37 +606,87 @@ function convertPing(ms) {
         };
     }
 
-    // Horas: a partir de 60 minutos.
+    // DÉCADAS
 
-    if (ms >= 3600000) {
+    if (ms >= decada) {
         return {
-            value: ms / 3600000,
+            value: ms / decada,
+            unit: "de",
+            max: 10
+        };
+    }
+
+    // LUSTROS
+
+    if (ms >= lustro) {
+        return {
+            value: ms / lustro,
+            unit: "l",
+            max: 2
+        };
+    }
+
+    // AÑOS
+
+    if (ms >= año) {
+        return {
+            value: ms / año,
+            unit: "a",
+            max: 5
+        };
+    }
+
+    // MESES
+
+    if (ms >= mes) {
+        return {
+            value: ms / mes,
+            unit: "m",
+            max: 13
+        };
+    }
+
+    // DÍAS
+
+    if (ms >= dia) {
+        return {
+            value: ms / dia,
+            unit: "d",
+            max: 30
+        };
+    }
+
+    // HORAS
+
+    if (ms >= hora) {
+        return {
+            value: ms / hora,
             unit: "h",
             max: 24
         };
     }
 
-    // Minutos: a partir de 60 segundos.
+    // MINUTOS
 
-    if (ms >= 60000) {
+    if (ms >= minuto) {
         return {
-            value: ms / 60000,
+            value: ms / minuto,
             unit: "min",
             max: 60
         };
     }
 
-    // Segundos: a partir de 1000 ms.
+    // SEGUNDOS
 
-    if (ms >= 1000) {
+    if (ms >= segundo) {
         return {
-            value: ms / 1000,
+            value: ms / segundo,
             unit: "s",
             max: 60
         };
     }
 
-    // Milisegundos.
+    // MILISEGUNDOS
 
     return {
         value: ms,
@@ -657,19 +716,17 @@ function formatSpeed(value, cap = false) {
 
 function displayMetric(i, raw) {
 
-    // Ping.
+    // El filtro temporal se aplica a ambos.
 
-    if (i === 2) {
+    if (i === 2 || i === 3) {
         return convertPing(raw);
     }
 
-    // Descarga, subida y jitter.
+    // Descarga y subida.
 
-    const converted = i < 2
-        ? convertSpeed(raw)
-        : { value: raw, unit: "ms" };
+    const converted = convertSpeed(raw);
 
-    let max = tests[i].max;
+    let max = 1000;
 
     while (
         converted.value > max &&
@@ -688,7 +745,7 @@ function displayMetric(i, raw) {
     };
 }
 
-/* VELOCÍMETROS */
+/* CREAR VELOCÍMETROS */
 
 function gauge(i, raw = 0) {
 
@@ -732,7 +789,7 @@ function gauge(i, raw = 0) {
             );
 
             const label = number >= 1e5
-                ? number.toExponential(0)
+                ? number.toExponential(1)
                 : String(number);
 
             numbers += `
@@ -870,7 +927,9 @@ function update(i, raw) {
         m.unit !== el.dataset.speedUnit ||
         m.max !== max
     ) {
+
         el.replaceWith(gauge(i, raw));
+
         return;
     }
 
@@ -1096,7 +1155,7 @@ async function latency(server) {
     return performance.now() - t;
 }
 
-/* DATOS DE SUBIDA */
+/* GENERAR DATOS DE SUBIDA */
 
 function payload(size) {
 
@@ -1117,7 +1176,7 @@ function payload(size) {
     });
 }
 
-/* COMPROBAR DISPONIBILIDAD */
+/* COMPROBAR SERVIDOR */
 
 async function probe(server) {
 
@@ -1257,7 +1316,9 @@ async function bandwidth(i, server) {
                         (await response.arrayBuffer())
                         .byteLength !== 0
                     ) {
-                        throw Error("Respuesta de subida inválida");
+                        throw Error(
+                            "Respuesta de subida inválida"
+                        );
                     }
 
                     bytes += data.size;
@@ -1280,7 +1341,9 @@ async function bandwidth(i, server) {
                         .get("content-type")
                         ?.includes("application/octet-stream")
                     ) {
-                        throw Error("Respuesta de descarga inválida");
+                        throw Error(
+                            "Respuesta de descarga inválida"
+                        );
                     }
 
                     const reader = response.body.getReader();
@@ -1328,6 +1391,7 @@ async function bandwidth(i, server) {
         bytes === 0 ||
         (upload && !completed)
     ) {
+
         throw Error(
             "No se pudo medir " +
             tests[i].name.toLowerCase()
@@ -1594,6 +1658,7 @@ function showQuality(results, fictional = false) {
         const limits = document.createElement("p");
 
         limits.className = "quality-limits";
+
         limits.textContent = q.limitations.join(" ");
 
         summary.append(limits);
