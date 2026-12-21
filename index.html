@@ -1998,5 +1998,352 @@ dashboard.appendChild(gauge(0));
     };
 }
 </script>
+<script>
+{
+    const hugeResults = new Map();
+
+    const inputIds = [
+        "labDownload",
+        "labUpload",
+        "labPing",
+        "labJitter"
+    ];
+
+    // Permitir números superiores al límite de Number.
+
+    inputIds.forEach(id => {
+        document.getElementById(id).type = "text";
+    });
+
+    function parseLargeNumber(text) {
+
+        text = text.trim().replace(",", ".");
+
+        const match = text.match(
+            /^\+?(\d*\.?\d+|\d+\.?)(?:e([+-]?\d+))?$/i
+        );
+
+        if (!match) {
+            throw Error("Número no válido");
+        }
+
+        const parts = match[1].split(".");
+        const integer = parts[0];
+        const fraction = parts[1] || "";
+
+        const digits = integer + fraction;
+
+        const first = digits.search(/[1-9]/);
+
+        if (first === -1) {
+            return { huge: false, value: 0 };
+        }
+
+        let exponent =
+            BigInt(match[2] || "0") +
+            BigInt(integer.length - first - 1);
+
+        const significant = digits.slice(first, first + 15);
+
+        let mantissa = Number(
+            significant[0] + "." + significant.slice(1)
+        );
+
+        if (exponent <= 308n) {
+
+            const value = Number(text);
+
+            if (Number.isFinite(value)) {
+                return {
+                    huge: false,
+                    value
+                };
+            }
+        }
+
+        return {
+            huge: true,
+            mantissa,
+            exponent
+        };
+    }
+
+    // Convertir las unidades de números gigantes.
+
+    function convertHuge(i, number) {
+
+        let mantissa = number.mantissa;
+        let exponent = number.exponent;
+        let unit;
+
+        if (i < 2) {
+
+            const prefixes = europeanMode
+                ? european
+                : english;
+
+            const prefix = prefixes[prefixes.length - 1];
+
+            exponent -= BigInt(
+                24 + 3 * (prefixes.length - 1)
+            );
+
+            unit = prefix + " Qtbs";
+
+        } else {
+
+            // Convertir milisegundos a siglos.
+
+            mantissa /= 3.1536;
+            exponent -= 12n;
+
+            unit = "si";
+        }
+
+        while (mantissa < 1) {
+            mantissa *= 10;
+            exponent--;
+        }
+
+        while (mantissa >= 10) {
+            mantissa /= 10;
+            exponent++;
+        }
+
+        return {
+            mantissa,
+            exponent,
+            unit
+        };
+    }
+
+    // Crear velocímetro para números gigantes.
+
+    function hugeGauge(i, number) {
+
+        const converted = convertHuge(i, number);
+
+        const el = gauge(i, 0);
+
+        const svg = el.querySelector("svg");
+
+        const texts = svg.querySelectorAll("text");
+
+        // Escala de 0 a 10.
+
+        for (let n = 0; n <= 10; n++) {
+            texts[n].textContent = n;
+        }
+
+        const value = converted.mantissa;
+
+        const angle = 135 + (value / 10) * 270;
+
+        el.querySelector(".needle").style.transform =
+            `rotate(${angle}deg)`;
+
+        const unit = el.querySelector(".unit");
+
+        unit.textContent = converted.unit;
+        unit.setAttribute("font-size", "11");
+
+        const digital = el.querySelector(".digital");
+
+        digital.textContent =
+            converted.mantissa.toFixed(2) +
+            "e" +
+            converted.exponent.toString();
+
+        digital.setAttribute(
+            "font-size",
+            digital.textContent.length > 12 ? "7" : "10"
+        );
+
+        // Multiplicador de la escala.
+
+        const multiplier = document.createElementNS(
+            "http://www.w3.org/2000/svg",
+            "text"
+        );
+
+        multiplier.setAttribute("x", "140");
+        multiplier.setAttribute("y", "173");
+        multiplier.setAttribute("fill", "#a5adb8");
+        multiplier.setAttribute("font-size", "10");
+        multiplier.setAttribute("text-anchor", "middle");
+
+        multiplier.textContent =
+            "×10^" + converted.exponent.toString();
+
+        svg.appendChild(multiplier);
+
+        svg.setAttribute(
+            "aria-label",
+            tests[i].name + ": " +
+            digital.textContent + " " +
+            converted.unit
+        );
+
+        return el;
+    }
+
+    // Ejecutar el nuevo Test Lab.
+
+    document.getElementById("labRun").addEventListener(
+        "click",
+        async function(event) {
+
+            event.preventDefault();
+            event.stopImmediatePropagation();
+
+            if (button.disabled) return;
+
+            let values;
+
+            try {
+
+                values = inputIds.map(id =>
+                    parseLargeNumber(
+                        document.getElementById(id).value
+                    )
+                );
+
+            } catch (error) {
+
+                alert("Introduce cuatro números válidos y no negativos.");
+
+                return;
+            }
+
+            hugeResults.clear();
+
+            button.disabled = true;
+            labRun.disabled = true;
+
+            button.textContent = "SIMULACIÓN EN CURSO";
+
+            labPanel.hidden = true;
+
+            labToggle.setAttribute(
+                "aria-expanded",
+                "false"
+            );
+
+            $("diagnostics").hidden = true;
+
+            summary.className = "";
+            summary.textContent = "";
+
+            serverText.textContent =
+                "Servidor: Test Lab · GitHub (datos ficticios)";
+
+            try {
+
+                for (let i = 0; i < 4; i++) {
+
+                    phase(i);
+
+                    statusText.textContent =
+                        "Simulando " +
+                        tests[i].name.toLowerCase() +
+                        " (datos ficticios)…";
+
+                    if (values[i].huge) {
+
+                        hugeResults.set(i, values[i]);
+
+                        await sleep(350);
+
+                        dashboard.replaceChildren(
+                            hugeGauge(i, values[i])
+                        );
+
+                        await sleep(1600);
+
+                    } else {
+
+                        for (let j = 0; j <= 40; j++) {
+
+                            update(
+                                i,
+                                values[i].value * (j / 40)
+                            );
+
+                            await sleep(40);
+                        }
+                    }
+
+                    await sleep(800);
+                }
+
+                dashboard.className = "results";
+
+                dashboard.replaceChildren(
+
+                    ...values.map((number, i) =>
+
+                        number.huge
+
+                            ? hugeGauge(i, number)
+
+                            : gauge(i, number.value)
+
+                    )
+                );
+
+                document.querySelectorAll(".step")
+                    .forEach(el => {
+                        el.className = "step done";
+                    });
+
+                statusText.textContent =
+                    "RESULTADOS FICTICIOS · TEST LAB";
+
+                showQuality(
+
+                    values.map(number =>
+
+                        number.huge
+
+                            ? Number.MAX_VALUE
+
+                            : number.value
+
+                    ),
+
+                    true
+                );
+
+            } finally {
+
+                button.disabled = false;
+                labRun.disabled = false;
+
+                button.textContent = "INICIAR PRUEBA REAL";
+            }
+        },
+        true
+    );
+
+    // Actualizar los valores gigantes al cambiar
+    // entre el sistema europeo y el inglés.
+
+    $("numberSystem").addEventListener("change", () => {
+
+        for (const [i, number] of hugeResults) {
+
+            const el = $("gauge-" + i);
+
+            if (el) {
+                el.replaceWith(hugeGauge(i, number));
+            }
+        }
+    });
+
+    button.addEventListener("click", () => {
+        hugeResults.clear();
+    }, true);
+}
+</script>
 </body>
 </html>
