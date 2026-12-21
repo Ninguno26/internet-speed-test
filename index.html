@@ -487,5 +487,113 @@ button.addEventListener("click",run);dashboard.appendChild(gauge(0));
 
 })();
 </script>
+ 
+<script>
+(function () {
+
+    const units = [
+        "Mbps", "Gbps", "Tbps", "Pbps",
+        "Ebps", "Zbps", "Ybps", "Rbps", "Qbps"
+    ];
+
+    function convertSpeed(mbps) {
+
+        let value = mbps;
+        let index = 0;
+
+        while (value >= 1000 && index < units.length - 1) {
+            value /= 1000;
+            index++;
+        }
+
+        return {
+            value: value,
+            unit: units[index]
+        };
+    }
+
+    const originalGauge = gauge;
+    const originalUpdate = update;
+
+    gauge = function (i, value = 0, max) {
+
+        if (i !== 0 && i !== 1) {
+            return originalGauge(i, value, max);
+        }
+
+        const converted = convertSpeed(value);
+
+        let maximum = 1000;
+
+        while (converted.value > maximum) {
+            maximum *= 10;
+        }
+
+        const element = originalGauge(
+            i, converted.value, maximum
+        );
+
+        element.dataset.speedUnit = converted.unit;
+
+        element.querySelectorAll("text").forEach(text => {
+            if (text.textContent.trim() === "Mbps") {
+                text.textContent = converted.unit;
+            }
+        });
+
+        element.querySelector("svg").setAttribute(
+            "aria-label",
+            tests[i].name + ": " +
+            converted.value.toFixed(2) + " " +
+            converted.unit
+        );
+
+        return element;
+    };
+
+    update = function (i, value) {
+
+        if (i !== 0 && i !== 1) {
+            originalUpdate(i, value);
+            return;
+        }
+
+        if (!Number.isFinite(value) || value < 0) return;
+
+        const converted = convertSpeed(value);
+
+        let element = document.getElementById("gauge-" + i);
+
+        if (!element) return;
+
+        if (
+            element.dataset.speedUnit !== converted.unit ||
+            converted.value > Number(element.dataset.max)
+        ) {
+            element.replaceWith(gauge(i, value));
+            return;
+        }
+
+        const max = Number(element.dataset.max);
+
+        const rotation =
+            135 + Math.min(converted.value / max, 1) * 270;
+
+        element.querySelector(".needle").style.transform =
+            `rotate(${rotation}deg)`;
+
+        element.querySelector(".digital").textContent =
+            converted.value.toFixed(2);
+
+        element.querySelector("svg").setAttribute(
+            "aria-label",
+            tests[i].name + ": " +
+            converted.value.toFixed(2) + " " +
+            converted.unit
+        );
+    };
+
+})();
+</script>
 </body>
 </html>
