@@ -306,5 +306,186 @@ async function run(){
 }
 button.addEventListener("click",run);dashboard.appendChild(gauge(0));
 </script>
+ 
+<style>
+#labToggle {
+    display: block;
+    margin: 20px auto;
+    font-size: 13px;
+    padding: 8px 20px;
+    border-color: #9ca3af;
+    color: #9ca3af;
+}
+
+#testLab {
+    max-width: 430px;
+    margin: 20px auto;
+    padding: 20px;
+    border: 1px solid #41454d;
+    border-radius: 12px;
+    background: #191d23;
+}
+
+#testLab label {
+    display: block;
+    margin: 12px 0;
+    text-align: left;
+}
+
+#testLab input {
+    width: 100%;
+    padding: 10px;
+    margin-top: 5px;
+    background: #101216;
+    border: 1px solid #555;
+    border-radius: 6px;
+    color: white;
+}
+
+#testLab[hidden] {
+    display: none;
+}
+</style>
+
+<script>
+(function () {
+
+    const lab = document.createElement("div");
+
+    lab.innerHTML = `
+        <button id="labToggle">⚗ Test Lab</button>
+
+        <div id="testLab" hidden>
+
+            <h2>Test Lab</h2>
+
+            <p>Simulación con datos ficticios</p>
+
+            <label>
+                Descarga (Mbps)
+                <input id="labDownload" type="number"
+                    min="0" step="any" value="500">
+            </label>
+
+            <label>
+                Subida (Mbps)
+                <input id="labUpload" type="number"
+                    min="0" step="any" value="300">
+            </label>
+
+            <label>
+                Ping (ms)
+                <input id="labPing" type="number"
+                    min="0" step="any" value="15">
+            </label>
+
+            <label>
+                Jitter (ms)
+                <input id="labJitter" type="number"
+                    min="0" step="any" value="2">
+            </label>
+
+            <button id="labRun">EJECUTAR</button>
+
+        </div>
+    `;
+
+    button.insertAdjacentElement("afterend", lab);
+
+    const panel = document.getElementById("testLab");
+    const execute = document.getElementById("labRun");
+
+    document.getElementById("labToggle").onclick = () => {
+        panel.hidden = !panel.hidden;
+    };
+
+    execute.onclick = async () => {
+
+        if (button.disabled) return;
+
+        const values = [
+            "labDownload",
+            "labUpload",
+            "labPing",
+            "labJitter"
+        ].map(id =>
+            document.getElementById(id).valueAsNumber
+        );
+
+        if (values.some(v => !Number.isFinite(v) || v < 0)) {
+            alert("Introduce cuatro valores válidos.");
+            return;
+        }
+
+        button.disabled = true;
+        execute.disabled = true;
+        panel.hidden = true;
+
+        summary.className = "";
+        summary.textContent = "";
+
+        serverText.textContent =
+            "Servidor: Test Lab · GitHub (datos ficticios)";
+
+        try {
+
+            for (let i = 0; i < 4; i++) {
+
+                phase(i);
+
+                statusText.textContent =
+                    "Simulando " +
+                    tests[i].name.toLowerCase() +
+                    " (datos ficticios)...";
+
+                for (let j = 0; j <= 40; j++) {
+
+                    update(i, values[i] * j / 40);
+
+                    await sleep(40);
+                }
+
+                update(i, values[i]);
+
+                await sleep(800);
+            }
+
+            dashboard.className = "results";
+
+            dashboard.replaceChildren(
+                ...values.map((v, i) => gauge(i, v))
+            );
+
+            document.querySelectorAll(".step")
+                .forEach(el => {
+                    el.className = "step done";
+                });
+
+            statusText.textContent =
+                "RESULTADOS FICTICIOS · TEST LAB";
+
+            showQuality(values);
+
+            const warning = document.createElement("p");
+
+            warning.textContent =
+                "Estos resultados son simulados. " +
+                "No corresponden a tu conexión real.";
+
+            warning.style.color = "#fbbf24";
+
+            summary.appendChild(warning);
+
+        } finally {
+
+            button.disabled = false;
+            execute.disabled = false;
+
+            button.textContent = "INICIAR PRUEBA REAL";
+        }
+    };
+
+})();
+</script>
 </body>
 </html>
