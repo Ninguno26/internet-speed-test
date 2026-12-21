@@ -1540,6 +1540,60 @@ button.addEventListener("click",run);
 dashboard.appendChild(gauge(0));
 
 </script>
+<script>
+function convertPing(ms) {
+    if (ms >= 86400000) {
+        const value = ms / 86400000;
+        const max = Math.max(
+            10,
+            10 ** Math.ceil(Math.log10(value))
+        );
 
+        return { value, unit: "d", max };
+    }
+
+    if (ms >= 3600000) {
+        return {
+            value: ms / 3600000,
+            unit: "h",
+            max: 24
+        };
+    }
+
+    if (ms >= 60000) {
+        return {
+            value: ms / 60000,
+            unit: "min",
+            max: 60
+        };
+    }
+
+    if (ms >= 1000) {
+        return {
+            value: ms / 1000,
+            unit: "s",
+            max: 60
+        };
+    }
+
+    return {
+        value: ms,
+        unit: "ms",
+        max: ms <= 100 ? 100 :
+             ms <= 200 ? 200 :
+             ms <= 500 ? 500 : 1000
+    };
+}
+
+const originalDisplayMetric = displayMetric;
+
+displayMetric = function(i, raw) {
+    if (i === 2) {
+        return convertPing(raw);
+    }
+
+    return originalDisplayMetric(i, raw);
+};
+</script>
 </body>
 </html>
