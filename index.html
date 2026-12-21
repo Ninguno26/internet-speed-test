@@ -1,110 +1,291 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Speedtest</title>
+
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#101216;color:#f4f5f7;font-family:Arial,sans-serif;text-align:center}
-main{max-width:1450px;margin:auto;padding:35px 20px}
-h1{font-size:30px;letter-spacing:5px;margin:12px 0 20px}
-#status{color:#c1cbd5;min-height:24px}
-#server{font-size:13px;color:#aab4c0;min-height:20px;margin-top:8px}
-#progress{display:flex;gap:12px;max-width:650px;margin:25px auto}
-.step{flex:1;color:#a2aab5;font-size:12px;border-top:4px solid #343940;padding-top:10px}
-.step.active{color:#fff;border-color:#22d3ee}
-.step.done{color:#4ade80;border-color:#4ade80}
-#dashboard{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:16px;min-height:350px;margin:15px auto 25px}
-.gauge{width:350px;max-width:100%;animation:appear .35s ease}
-#dashboard.results .gauge{width:min(290px,46%)}
-svg{display:block;width:100%;height:auto}
-.needle{transform-origin:140px 140px;transition:transform .28s ease-out}
-button{color:#22d3ee;background:transparent;border:2px solid #22d3ee;border-radius:30px;padding:15px 40px;font-size:17px;font-weight:bold;cursor:pointer}
-button:hover:not(:disabled){background:#22d3ee;color:#101216}
-button:disabled{opacity:.5;cursor:default}
-#summary{margin:20px auto;color:#c1cbd5;max-width:760px;line-height:1.55}
-#summary:empty{display:none}
-#summary.quality{padding:20px 24px;border:1px solid #343940;border-radius:12px;background:#171b20}
-#summary .quality-heading{font-size:clamp(20px,3vw,26px);font-weight:normal;color:#f4f5f7;margin:0 0 10px}
-#summary .quality-heading strong{font-weight:800;letter-spacing:0}
-#summary .quality-symbol{display:inline-block;width:38px;height:30px;vertical-align:-8px;margin-right:8px;overflow:visible}
-#summary .quality-symbol .dial-mark{fill:none;stroke:#9da7b4;stroke-width:3.4;stroke-linecap:butt}
-#summary .quality-description{margin:0;color:#dce1e7;font-size:16px}
-#summary .quality-limits{font-size:14px;color:#c1cbd5;margin:12px 0 0}
-#summary .quality-note{font-size:12px;color:#aab4c0;margin:12px 0 0}
-.quality-3{color:#4ade80}
-.quality-2{color:#a3e635}
-.quality-1{color:#fbbf24}
-.quality-0{color:#fb7185}
-footer{font-size:12px;line-height:1.6;color:#9da7b4;margin:25px auto;max-width:620px}
-@keyframes appear{from{opacity:0}to{opacity:1}}
-@media(max-width:500px){
-    main{padding:20px 10px}
-    .step{font-size:10px}
-    #dashboard{min-height:280px}
-    .gauge{width:310px}
+* {
+    box-sizing: border-box;
 }
-@media(prefers-reduced-motion:reduce){
-    .needle{transition:none}
-    .gauge{animation:none}
+
+body {
+    margin: 0;
+    background: #101216;
+    color: #f4f5f7;
+    font-family: Arial, sans-serif;
+    text-align: center;
 }
-#numberSelector{
-    margin:18px auto;
-    color:#aab4c0;
-    font-size:13px
+
+main {
+    max-width: 1450px;
+    margin: auto;
+    padding: 35px 20px;
 }
-#numberSystem{
-    background:#191d23;
-    color:white;
-    border:1px solid #22d3ee;
-    border-radius:6px;
-    padding:8px 12px;
-    cursor:pointer;
-    margin-left:8px
+
+h1 {
+    font-size: 30px;
+    letter-spacing: 5px;
+    margin: 12px 0 20px;
 }
-#labToggle{
-    display:block;
-    margin:18px auto;
-    font-size:13px;
-    padding:8px 20px;
-    border-color:#9ca3af;
-    color:#9ca3af
+
+#status {
+    color: #c1cbd5;
+    min-height: 24px;
 }
-#testLab{
-    max-width:430px;
-    margin:20px auto;
-    padding:20px;
-    border:1px solid #41454d;
-    border-radius:12px;
-    background:#191d23
+
+#server {
+    font-size: 13px;
+    color: #aab4c0;
+    min-height: 20px;
+    margin-top: 8px;
 }
-#testLab[hidden]{display:none}
-#testLab h2{margin:0 0 8px}
-#testLab p{color:#fbbf24;font-size:13px}
-#testLab label{
-    display:block;
-    margin:12px 0;
-    text-align:left
+
+#progress {
+    display: flex;
+    gap: 12px;
+    max-width: 650px;
+    margin: 25px auto;
 }
-#testLab input{
-    width:100%;
-    padding:10px;
-    margin-top:5px;
-    background:#101216;
-    border:1px solid #555;
-    border-radius:6px;
-    color:white;
-    font:inherit
+
+.step {
+    flex: 1;
+    color: #a2aab5;
+    font-size: 12px;
+    border-top: 4px solid #343940;
+    padding-top: 10px;
 }
-#labRun{margin-top:8px}
-#summary .simulation-warning{
-    color:#fbbf24;
-    font-size:13px
+
+.step.active {
+    color: white;
+    border-color: #22d3ee;
+}
+
+.step.done {
+    color: #4ade80;
+    border-color: #4ade80;
+}
+
+#dashboard {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    min-height: 350px;
+    margin: 15px auto 25px;
+}
+
+.gauge {
+    width: 350px;
+    max-width: 100%;
+    animation: appear .35s ease;
+}
+
+#dashboard.results .gauge {
+    width: min(290px, 46%);
+}
+
+svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.needle {
+    transform-origin: 140px 140px;
+    transition: transform .28s ease-out;
+}
+
+button {
+    color: #22d3ee;
+    background: transparent;
+    border: 2px solid #22d3ee;
+    border-radius: 30px;
+    padding: 15px 40px;
+    font-size: 17px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+    background: #22d3ee;
+    color: #101216;
+}
+
+button:disabled {
+    opacity: .5;
+    cursor: default;
+}
+
+#summary {
+    margin: 20px auto;
+    color: #c1cbd5;
+    max-width: 760px;
+    line-height: 1.55;
+}
+
+#summary:empty {
+    display: none;
+}
+
+#summary.quality {
+    padding: 20px 24px;
+    border: 1px solid #343940;
+    border-radius: 12px;
+    background: #171b20;
+}
+
+#summary .quality-heading {
+    font-size: clamp(20px, 3vw, 26px);
+    font-weight: normal;
+    color: #f4f5f7;
+    margin: 0 0 10px;
+}
+
+#summary .quality-heading strong {
+    font-weight: 800;
+}
+
+#summary .quality-symbol {
+    display: inline-block;
+    width: 38px;
+    height: 30px;
+    vertical-align: -8px;
+    margin-right: 8px;
+    overflow: visible;
+}
+
+#summary .quality-symbol .dial-mark {
+    fill: none;
+    stroke: #9da7b4;
+    stroke-width: 3.4;
+}
+
+#summary .quality-description {
+    margin: 0;
+    color: #dce1e7;
+    font-size: 16px;
+}
+
+#summary .quality-limits {
+    font-size: 14px;
+    color: #c1cbd5;
+    margin: 12px 0 0;
+}
+
+#summary .quality-note {
+    font-size: 12px;
+    color: #aab4c0;
+    margin: 12px 0 0;
+}
+
+.quality-3 { color: #4ade80; }
+.quality-2 { color: #a3e635; }
+.quality-1 { color: #fbbf24; }
+.quality-0 { color: #fb7185; }
+
+footer {
+    font-size: 12px;
+    line-height: 1.6;
+    color: #9da7b4;
+    margin: 25px auto;
+    max-width: 620px;
+}
+
+#numberSelector {
+    margin: 18px auto;
+    color: #aab4c0;
+    font-size: 13px;
+}
+
+#numberSystem {
+    background: #191d23;
+    color: white;
+    border: 1px solid #22d3ee;
+    border-radius: 6px;
+    padding: 8px 12px;
+    cursor: pointer;
+    margin-left: 8px;
+}
+
+#labToggle {
+    display: block;
+    margin: 18px auto;
+    font-size: 13px;
+    padding: 8px 20px;
+    border-color: #9ca3af;
+    color: #9ca3af;
+}
+
+#testLab {
+    max-width: 430px;
+    margin: 20px auto;
+    padding: 20px;
+    border: 1px solid #41454d;
+    border-radius: 12px;
+    background: #191d23;
+}
+
+#testLab[hidden] {
+    display: none;
+}
+
+#testLab h2 {
+    margin: 0 0 8px;
+}
+
+#testLab p {
+    color: #fbbf24;
+    font-size: 13px;
+}
+
+#testLab label {
+    display: block;
+    margin: 12px 0;
+    text-align: left;
+}
+
+#testLab input {
+    width: 100%;
+    padding: 10px;
+    margin-top: 5px;
+    background: #101216;
+    border: 1px solid #555;
+    border-radius: 6px;
+    color: white;
+    font: inherit;
+}
+
+#labRun {
+    margin-top: 8px;
+}
+
+#summary .simulation-warning {
+    color: #fbbf24;
+    font-size: 13px;
+}
+
+@keyframes appear {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@media (max-width: 500px) {
+    main { padding: 20px 10px; }
+    .step { font-size: 10px; }
+    #dashboard { min-height: 280px; }
+    .gauge { width: 310px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .needle { transition: none; }
+    .gauge { animation: none; }
 }
 </style>
 </head>
+
 <body>
 
 <main>
@@ -131,19 +312,17 @@ footer{font-size:12px;line-height:1.6;color:#9da7b4;margin:25px auto;max-width:6
 <button id="start">INICIAR PRUEBA</button>
 
 <div id="numberSelector">
-
     <label for="numberSystem">Sistema numérico:</label>
 
     <select id="numberSystem">
         <option value="europeo">Europeo</option>
         <option value="ingles">Inglés</option>
     </select>
-
 </div>
 
 <button id="labToggle"
-    aria-expanded="false"
-    aria-controls="testLab">
+        aria-expanded="false"
+        aria-controls="testLab">
     ⚗ Test Lab
 </button>
 
@@ -151,33 +330,42 @@ footer{font-size:12px;line-height:1.6;color:#9da7b4;margin:25px auto;max-width:6
 
     <h2>Test Lab</h2>
 
-    <p>
-        Simulación con datos ficticios.
-        Todas las velocidades se introducen en Mbps.
-    </p>
+    <p>Simulación con datos ficticios.</p>
 
     <label>
         Descarga (Mbps)
-        <input id="labDownload" type="number"
-            min="0" step="any" value="500">
+        <input id="labDownload"
+               type="number"
+               min="0"
+               step="any"
+               value="500">
     </label>
 
     <label>
         Subida (Mbps)
-        <input id="labUpload" type="number"
-            min="0" step="any" value="300">
+        <input id="labUpload"
+               type="number"
+               min="0"
+               step="any"
+               value="300">
     </label>
 
     <label>
         Ping (ms)
-        <input id="labPing" type="number"
-            min="0" step="any" value="15">
+        <input id="labPing"
+               type="number"
+               min="0"
+               step="any"
+               value="15">
     </label>
 
     <label>
         Jitter (ms)
-        <input id="labJitter" type="number"
-            min="0" step="any" value="2">
+        <input id="labJitter"
+               type="number"
+               min="0"
+               step="any"
+               value="2">
     </label>
 
     <button id="labRun">EJECUTAR</button>
@@ -191,72 +379,59 @@ footer{font-size:12px;line-height:1.6;color:#9da7b4;margin:25px auto;max-width:6
         Ver motivo técnico y comprobar servidores
     </summary>
 
-    <p>
-        Comprueba si puedes acceder a
-        <a href="https://librespeed.org/" target="_blank"
-            rel="noopener" style="color:#67e8f9">
-            LibreSpeed
-        </a>
-        o
-        <a href="https://speed.cloudflare.com/" target="_blank"
-            rel="noopener" style="color:#67e8f9">
-            Cloudflare Speed Test
-        </a>.
-    </p>
-
     <pre id="details"
-        style="white-space:pre-wrap;overflow-wrap:anywhere;color:#c1cbd5">
+         style="white-space:pre-wrap;overflow-wrap:anywhere;color:#c1cbd5">
     </pre>
 
 </details>
 
 <footer>
-    Pruebas reales mediante servidores públicos de LibreSpeed
-    y Cloudflare. El ping es latencia HTTP; el jitter mide
-    su variación. La prueba puede consumir cientos de MB
-    o más en conexiones rápidas.
+    Pruebas reales mediante servidores públicos de LibreSpeed y Cloudflare.
+    El ping es latencia HTTP; el jitter mide su variación.
+    La prueba puede consumir cientos de MB o más en conexiones rápidas.
 </footer>
 
 </main>
 
 <script>
+
 "use strict";
 
-/* SERVIDORES */
+/* SERVIDORES REALES */
 
 const servers = [
     {
-        name:"Cloudflare · red global",
-        url:"https://speed.cloudflare.com",
-        cf:true
+        name: "Cloudflare · red global",
+        url: "https://speed.cloudflare.com",
+        cf: true
     },
     {
-        name:"Roma · GARR",
-        url:"https://st-be-rm2.infra.garr.it"
+        name: "Roma · GARR",
+        url: "https://st-be-rm2.infra.garr.it"
     },
     {
-        name:"Londres · Clouvider",
-        url:"https://lon.speedtest.clouvider.net/backend"
+        name: "Londres · Clouvider",
+        url: "https://lon.speedtest.clouvider.net/backend"
     },
     {
-        name:"Fráncfort · Clouvider",
-        url:"https://fra.speedtest.clouvider.net/backend"
+        name: "Fráncfort · Clouvider",
+        url: "https://fra.speedtest.clouvider.net/backend"
     },
     {
-        name:"Ámsterdam · Clouvider",
-        url:"https://ams.speedtest.clouvider.net/backend"
+        name: "Ámsterdam · Clouvider",
+        url: "https://ams.speedtest.clouvider.net/backend"
     },
     {
-        name:"Ámsterdam · Sharktech",
-        url:"https://amsspeed.sharktech.net/backend"
+        name: "Ámsterdam · Sharktech",
+        url: "https://amsspeed.sharktech.net/backend"
     }
 ];
 
 const tests = [
-    {name:"DESCARGA", unit:"Mbps", max:1000},
-    {name:"SUBIDA", unit:"Mbps", max:1000},
-    {name:"PING", unit:"ms", max:100},
-    {name:"JITTER", unit:"ms", max:100}
+    { name: "DESCARGA", unit: "Mbps", max: 1000 },
+    { name: "SUBIDA", unit: "Mbps", max: 1000 },
+    { name: "PING", unit: "ms", max: 100 },
+    { name: "JITTER", unit: "ms", max: 100 }
 ];
 
 const $ = id => document.getElementById(id);
@@ -278,45 +453,85 @@ const sleep = ms => new Promise(
 );
 
 const mean = a =>
-    a.reduce((s,n) => s+n,0) / a.length;
+    a.reduce((sum, n) => sum + n, 0) / a.length;
 
-const point = (r,a) => [
-    140+r*Math.cos(a*Math.PI/180),
-    140+r*Math.sin(a*Math.PI/180)
+const point = (r, a) => [
+    140 + r * Math.cos(a * Math.PI / 180),
+    140 + r * Math.sin(a * Math.PI / 180)
 ];
 
-/* UNIDADES Y SISTEMAS NUMÉRICOS */
+/* UNIDADES DE VELOCIDAD */
 
 const units = [
-    "Mbps", "Gbps", "Tbps", "Pbps",
-    "Ebps", "Zbps", "Ybps", "Rbps", "Qtbs"
+    "Mbps",
+    "Gbps",
+    "Tbps",
+    "Pbps",
+    "Ebps",
+    "Zbps",
+    "Ybps",
+    "Rbps",
+    "Qtbs"
 ];
+
+/* SISTEMA INGLÉS: ESCALA CORTA */
 
 const english = [
-    "", "K", "M", "B", "T", "QA", "QI",
-    "SEX", "SEP", "OCT", "NON", "DEC",
-    "UND", "DUOD", "TRECD", "CUATRZD"
+    "",
+    "K",
+    "M",
+    "B",
+    "T",
+    "QA",
+    "QI",
+    "SEX",
+    "SEP",
+    "OCT",
+    "NON",
+    "DEC",
+    "UND",
+    "DUOD",
+    "TRECD",
+    "CUATRZD"
 ];
 
+/* SISTEMA EUROPEO: ESCALA LARGA */
+
 const european = [
-    "", "K",
-    "M", "K M",
-    "B", "K B",
-    "T", "K T",
-    "QA", "K QA",
-    "QI", "K QI",
-    "SEX", "K SEX",
-    "SEP", "K SEP",
-    "OCT", "K OCT",
-    "NON", "K NON",
-    "DEC", "K DEC",
-    "UND", "K UND",
-    "DUOD", "K DUOD",
-    "TRECD", "K TRECD",
+    "",
+    "K",
+    "M",
+    "K M",
+    "B",
+    "K B",
+    "T",
+    "K T",
+    "QA",
+    "K QA",
+    "QI",
+    "K QI",
+    "SEX",
+    "K SEX",
+    "SEP",
+    "K SEP",
+    "OCT",
+    "K OCT",
+    "NON",
+    "K NON",
+    "DEC",
+    "K DEC",
+    "UND",
+    "K UND",
+    "DUOD",
+    "K DUOD",
+    "TRECD",
+    "K TRECD",
     "CUATRZD"
 ];
 
 let europeanMode = true;
+
+/* CONVERSIÓN DE DESCARGA Y SUBIDA */
 
 function convertSpeed(mbps) {
 
@@ -359,10 +574,73 @@ function convertSpeed(mbps) {
         value = Math.min(value, 999.99);
     }
 
-    return {value,unit};
+    return { value, unit };
 }
 
-function formatSpeed(value,cap=false) {
+/* CONVERSIÓN AUTOMÁTICA DEL PING */
+
+function convertPing(ms) {
+
+    // Días: a partir de 24 horas.
+
+    if (ms >= 86400000) {
+
+        const value = ms / 86400000;
+
+        return {
+            value: value,
+            unit: "d",
+            max: Math.max(
+                10,
+                10 ** Math.ceil(Math.log10(value))
+            )
+        };
+    }
+
+    // Horas: a partir de 60 minutos.
+
+    if (ms >= 3600000) {
+        return {
+            value: ms / 3600000,
+            unit: "h",
+            max: 24
+        };
+    }
+
+    // Minutos: a partir de 60 segundos.
+
+    if (ms >= 60000) {
+        return {
+            value: ms / 60000,
+            unit: "min",
+            max: 60
+        };
+    }
+
+    // Segundos: a partir de 1000 ms.
+
+    if (ms >= 1000) {
+        return {
+            value: ms / 1000,
+            unit: "s",
+            max: 60
+        };
+    }
+
+    // Milisegundos.
+
+    return {
+        value: ms,
+        unit: "ms",
+        max: ms <= 100 ? 100 :
+             ms <= 200 ? 200 :
+             ms <= 500 ? 500 : 1000
+    };
+}
+
+/* FORMATO DE LOS NÚMEROS */
+
+function formatSpeed(value, cap = false) {
 
     if (
         cap &&
@@ -377,17 +655,25 @@ function formatSpeed(value,cap=false) {
         : value.toFixed(2);
 }
 
-function displayMetric(i,raw) {
+function displayMetric(i, raw) {
+
+    // Ping.
+
+    if (i === 2) {
+        return convertPing(raw);
+    }
+
+    // Descarga, subida y jitter.
 
     const converted = i < 2
         ? convertSpeed(raw)
-        : {value:raw,unit:"ms"};
+        : { value: raw, unit: "ms" };
 
     let max = tests[i].max;
 
     while (
         converted.value > max &&
-        Number.isFinite(max*2)
+        Number.isFinite(max * 2)
     ) {
         max *= 2;
     }
@@ -396,54 +682,65 @@ function displayMetric(i,raw) {
         max = Number.MAX_VALUE;
     }
 
-    return {...converted,max};
+    return {
+        ...converted,
+        max
+    };
 }
 
 /* VELOCÍMETROS */
 
-function gauge(i,raw=0) {
+function gauge(i, raw = 0) {
 
     const test = tests[i];
 
-    const m = displayMetric(i,raw);
+    const m = displayMetric(i, raw);
 
     const value = m.value;
     const max = m.max;
 
-    const digital = formatSpeed(value,i<2);
+    const digital = formatSpeed(value, i < 2);
 
     let marks = "";
     let numbers = "";
 
-    for (let n=0;n<=50;n++) {
+    for (let n = 0; n <= 50; n++) {
 
-        const a = 135+n*5.4;
-        const major = n%5===0;
+        const a = 135 + n * 5.4;
+        const major = n % 5 === 0;
 
-        const p = point(121,a);
-        const q = point(major?105:114,a);
+        const p = point(121, a);
+        const q = point(major ? 105 : 114, a);
 
         marks += `
-            <line x1="${p[0]}" y1="${p[1]}"
-                x2="${q[0]}" y2="${q[1]}"
-                stroke="${n>=45?"#ef4444":"#e4e9ef"}"
-                stroke-width="${major?2.8:1.2}"/>
+            <line
+                x1="${p[0]}"
+                y1="${p[1]}"
+                x2="${q[0]}"
+                y2="${q[1]}"
+                stroke="${n >= 45 ? "#ef4444" : "#e4e9ef"}"
+                stroke-width="${major ? 2.8 : 1.2}"
+            />
         `;
 
         if (major) {
 
-            const t = point(88,a);
+            const t = point(88, a);
 
-            const number = Math.round((n/50)*max);
+            const number = Number(
+                ((n / 50) * max).toPrecision(12)
+            );
 
-            const label = number>=1e5
+            const label = number >= 1e5
                 ? number.toExponential(0)
                 : String(number);
 
             numbers += `
-                <text x="${t[0]}" y="${t[1]+4}"
+                <text
+                    x="${t[0]}"
+                    y="${t[1] + 4}"
                     fill="white"
-                    font-size="${label.length>4?9:13}"
+                    font-size="${label.length > 4 ? 9 : 13}"
                     font-weight="bold"
                     text-anchor="middle">
                     ${label}
@@ -455,7 +752,7 @@ function gauge(i,raw=0) {
     const div = document.createElement("div");
 
     div.className = "gauge";
-    div.id = "gauge-"+i;
+    div.id = "gauge-" + i;
 
     div.dataset.max = max;
     div.dataset.speedUnit = m.unit;
@@ -463,58 +760,83 @@ function gauge(i,raw=0) {
 
     div.innerHTML = `
         <svg viewBox="0 0 280 280"
-            role="img"
-            aria-label="${test.name}: ${digital} ${m.unit}">
+             role="img"
+             aria-label="${test.name}: ${digital} ${m.unit}">
 
-            <circle cx="140" cy="140" r="137"
+            <circle
+                cx="140"
+                cy="140"
+                r="137"
                 fill="#262b31"
                 stroke="#626974"
-                stroke-width="2"/>
+                stroke-width="2"
+            />
 
-            <circle cx="140" cy="140" r="130"
+            <circle
+                cx="140"
+                cy="140"
+                r="130"
                 fill="#11151a"
                 stroke="#08090b"
-                stroke-width="4"/>
+                stroke-width="4"
+            />
 
             ${marks}
             ${numbers}
 
-            <text class="unit"
-                x="140" y="115"
+            <text
+                class="unit"
+                x="140"
+                y="115"
                 fill="#a5adb8"
-                font-size="${m.unit.length>11?10:13}"
+                font-size="${m.unit.length > 11 ? 10 : 13}"
                 text-anchor="middle">
                 ${m.unit}
             </text>
 
             <g class="needle"
-                style="transform:rotate(${135+Math.min(value/max,1)*270}deg)">
+                style="transform:rotate(${135 + Math.min(value / max, 1) * 270}deg)">
 
-                <path d="M119 136 L251 140 L119 144 Z"
-                    fill="#ff3434"/>
+                <path
+                    d="M119 136 L251 140 L119 144 Z"
+                    fill="#ff3434"
+                />
+
             </g>
 
-            <circle cx="140" cy="140" r="10"
+            <circle
+                cx="140"
+                cy="140"
+                r="10"
                 fill="#454b53"
                 stroke="#9299a1"
-                stroke-width="2"/>
+                stroke-width="2"
+            />
 
-            <rect x="101" y="186"
-                width="78" height="24"
+            <rect
+                x="101"
+                y="186"
+                width="78"
+                height="24"
                 rx="3"
                 fill="#05090c"
-                stroke="#3b424c"/>
+                stroke="#3b424c"
+            />
 
-            <text class="digital"
-                x="140" y="202"
+            <text
+                class="digital"
+                x="140"
+                y="202"
                 fill="white"
-                font-size="${digital.length>9?10:12}"
+                font-size="${digital.length > 9 ? 10 : 12}"
                 font-weight="bold"
                 text-anchor="middle">
                 ${digital}
             </text>
 
-            <text x="140" y="238"
+            <text
+                x="140"
+                y="238"
                 fill="#d3d9e1"
                 font-size="12"
                 text-anchor="middle"
@@ -528,33 +850,36 @@ function gauge(i,raw=0) {
     return div;
 }
 
-function update(i,raw) {
+/* ACTUALIZAR AGUJAS Y UNIDADES */
 
-    if (!Number.isFinite(raw) || raw<0) return;
+function update(i, raw) {
 
-    const el = $("gauge-"+i);
+    if (!Number.isFinite(raw) || raw < 0) {
+        return;
+    }
+
+    const el = $("gauge-" + i);
 
     if (!el) return;
 
-    const m = displayMetric(i,raw);
+    const m = displayMetric(i, raw);
+
     const max = Number(el.dataset.max);
 
     if (
         m.unit !== el.dataset.speedUnit ||
         m.max !== max
     ) {
-
-        el.replaceWith(gauge(i,raw));
-
+        el.replaceWith(gauge(i, raw));
         return;
     }
 
     el.dataset.rawMbps = raw;
 
     el.querySelector(".needle").style.transform =
-        `rotate(${135+Math.min(m.value/max,1)*270}deg)`;
+        `rotate(${135 + Math.min(m.value / max, 1) * 270}deg)`;
 
-    const digital = formatSpeed(m.value,i<2);
+    const digital = formatSpeed(m.value, i < 2);
 
     const label = el.querySelector(".digital");
 
@@ -562,33 +887,35 @@ function update(i,raw) {
 
     label.setAttribute(
         "font-size",
-        digital.length>9?10:12
+        digital.length > 9 ? 10 : 12
     );
 
     el.querySelector("svg").setAttribute(
         "aria-label",
-        tests[i].name+": "+digital+" "+m.unit
+        tests[i].name + ": " + digital + " " + m.unit
     );
 }
 
 /* SELECTOR EUROPEO / INGLÉS */
 
-$("numberSystem").addEventListener("change",function(){
+$("numberSystem").addEventListener("change", function() {
 
     europeanMode = this.value === "europeo";
 
-    for (let i=0;i<2;i++) {
+    for (let i = 0; i < 2; i++) {
 
-        const el = $("gauge-"+i);
+        const el = $("gauge-" + i);
 
-        if (el && el.dataset.rawMbps!==undefined) {
+        if (el && el.dataset.rawMbps !== undefined) {
 
             el.replaceWith(
-                gauge(i,Number(el.dataset.rawMbps))
+                gauge(i, Number(el.dataset.rawMbps))
             );
         }
     }
 });
+
+/* FASES DE LA PRUEBA */
 
 function phase(i) {
 
@@ -597,19 +924,20 @@ function phase(i) {
     dashboard.replaceChildren(gauge(i));
 
     statusText.textContent =
-        "Midiendo "+tests[i].name.toLowerCase()+"…";
+        "Midiendo " + tests[i].name.toLowerCase() + "…";
 
-    document.querySelectorAll(".step")
-        .forEach((el,n) => {
+    document.querySelectorAll(".step").forEach((el, n) => {
 
-            el.className =
-                "step"+(n<i?" done":n===i?" active":"");
-        });
+        el.className = "step" + (
+            n < i ? " done" :
+            n === i ? " active" : ""
+        );
+    });
 }
 
-/* CONEXIÓN CON LOS SERVIDORES */
+/* CONEXIÓN A SERVIDORES */
 
-function url(server,path,upload=false) {
+function url(server, path, upload = false) {
 
     if (server.cf) {
 
@@ -621,22 +949,24 @@ function url(server,path,upload=false) {
                 ).get("ckSize") || 1
             );
 
-            path = "__down?bytes="+size*1048576;
+            path = "__down?bytes=" + size * 1048576;
 
         } else {
 
-            path = upload ? "__up" : "__down?bytes=0";
+            path = upload
+                ? "__up"
+                : "__down?bytes=0";
         }
     }
 
-    return server.url+"/"+path+
-        (path.includes("?")?"&":"?")+
-        "cors=true&r="+Date.now()+"-"+(++serial);
+    return server.url + "/" + path +
+        (path.includes("?") ? "&" : "?") +
+        "cors=true&r=" + Date.now() + "-" + (++serial);
 }
 
-function xhrRequest(address,options,signal) {
+function xhrRequest(address, options, signal) {
 
-    return new Promise((resolve,reject) => {
+    return new Promise((resolve, reject) => {
 
         if (signal.aborted) {
             reject(signal.reason);
@@ -648,9 +978,9 @@ function xhrRequest(address,options,signal) {
         const abort = () => x.abort();
 
         const cleanup = () =>
-            signal.removeEventListener("abort",abort);
+            signal.removeEventListener("abort", abort);
 
-        x.open(options.method||"GET",address);
+        x.open(options.method || "GET", address);
 
         x.responseType = "arraybuffer";
 
@@ -658,16 +988,14 @@ function xhrRequest(address,options,signal) {
 
             cleanup();
 
-            if (x.status<200 || x.status>=300) {
-
-                reject(Error("HTTP "+x.status));
-
+            if (x.status < 200 || x.status >= 300) {
+                reject(Error("HTTP " + x.status));
                 return;
             }
 
-            resolve(new Response(x.response,{
-                status:x.status,
-                headers:{
+            resolve(new Response(x.response, {
+                status: x.status,
+                headers: {
                     "content-type":
                         x.getResponseHeader("content-type") ||
                         "application/octet-stream"
@@ -676,111 +1004,120 @@ function xhrRequest(address,options,signal) {
         };
 
         x.onerror = () => {
-
             cleanup();
-
             reject(Error("XHR bloqueado o sin respuesta"));
         };
 
         x.onabort = () => {
-
             cleanup();
-
-            reject(new Error("Tiempo de espera agotado"));
+            reject(Error("Tiempo de espera agotado"));
         };
 
-        signal.addEventListener(
-            "abort",abort,{once:true}
-        );
+        signal.addEventListener("abort", abort, {
+            once: true
+        });
 
-        x.send(options.body||null);
+        x.send(options.body || null);
     });
 }
 
 async function request(
     server,
     path,
-    options={},
-    signal=AbortSignal.timeout(20000)
+    options = {},
+    signal = AbortSignal.timeout(20000)
 ) {
 
     const address = url(
-        server,path,options.method==="POST"
+        server,
+        path,
+        options.method === "POST"
     );
 
-    if (modes.get(server.url)==="xhr") {
-
-        return xhrRequest(address,options,signal);
+    if (modes.get(server.url) === "xhr") {
+        return xhrRequest(address, options, signal);
     }
 
     try {
 
-        const res = await fetch(address,{
-            mode:"cors",
-            credentials:"omit",
+        const response = await fetch(address, {
+            mode: "cors",
+            credentials: "omit",
             ...options,
             signal
         });
 
-        if (!res.ok) {
-            throw Error("HTTP "+res.status);
+        if (!response.ok) {
+            throw Error("HTTP " + response.status);
         }
 
-        return res;
+        return response;
 
     } catch (error) {
 
-        if (signal.aborted || !(error instanceof TypeError)) {
+        if (
+            signal.aborted ||
+            !(error instanceof TypeError)
+        ) {
             throw error;
         }
 
-        const res = await xhrRequest(
-            address,options,signal
+        const response = await xhrRequest(
+            address,
+            options,
+            signal
         );
 
-        modes.set(server.url,"xhr");
+        modes.set(server.url, "xhr");
 
-        return res;
+        return response;
     }
 }
+
+/* MEDICIÓN DE LATENCIA */
 
 async function latency(server) {
 
     const t = performance.now();
 
-    const res = await request(
+    const response = await request(
         server,
         "empty.php",
         {},
         AbortSignal.timeout(18000)
     );
 
-    const data = await res.arrayBuffer();
+    const data = await response.arrayBuffer();
 
-    if (data.byteLength>512) {
-
-        throw Error(
-            "Respuesta de latencia no válida ("+
-            data.byteLength+" bytes)"
-        );
+    if (data.byteLength > 512) {
+        throw Error("Respuesta de latencia no válida");
     }
 
-    return performance.now()-t;
+    return performance.now() - t;
 }
+
+/* DATOS DE SUBIDA */
 
 function payload(size) {
 
     const bytes = new Uint8Array(size);
 
-    for (let i=0;i<size;i+=65536) {
+    for (let i = 0; i < size; i += 65536) {
 
         crypto.getRandomValues(
-            bytes.subarray(i,Math.min(i+65536,size))
+            bytes.subarray(
+                i,
+                Math.min(i + 65536, size)
+            )
         );
     }
 
-    return new Blob([bytes],{type:"text/plain"});
+    return new Blob([bytes], {
+        type: "text/plain"
+    });
 }
+
+/* COMPROBAR DISPONIBILIDAD */
 
 async function probe(server) {
 
@@ -800,26 +1137,28 @@ async function probe(server) {
         )
     ).arrayBuffer();
 
-    if (data.byteLength<1048576) {
+    if (data.byteLength < 1048576) {
         throw Error("Descarga de prueba inválida");
     }
 
-    const res = await request(
+    const response = await request(
         server,
         "empty.php",
         {
-            method:"POST",
-            body:payload(65536)
+            method: "POST",
+            body: payload(65536)
         },
         AbortSignal.timeout(25000)
     );
 
-    if ((await res.arrayBuffer()).byteLength!==0) {
-
+    if ((await response.arrayBuffer()).byteLength !== 0) {
         throw Error("Subida de prueba inválida");
     }
 
-    return {server,delay:mean(delays)};
+    return {
+        server,
+        delay: mean(delays)
+    };
 }
 
 async function candidates() {
@@ -834,13 +1173,13 @@ async function candidates() {
 
                 return {
                     server,
-                    delay:await latency(server)
+                    delay: await latency(server)
                 };
 
             } catch (e) {
 
                 failures.push(
-                    server.name+": "+(e.message||e.name)
+                    server.name + ": " + (e.message || e.name)
                 );
 
                 return null;
@@ -848,14 +1187,15 @@ async function candidates() {
         })
     );
 
-    return p.filter(Boolean)
-        .sort((a,b)=>a.delay-b.delay)
-        .map(x=>x.server);
+    return p
+        .filter(Boolean)
+        .sort((a, b) => a.delay - b.delay)
+        .map(x => x.server);
 }
 
-/* MEDICIÓN REAL DE DESCARGA Y SUBIDA */
+/* MEDIR DESCARGA Y SUBIDA */
 
-async function bandwidth(i,server) {
+async function bandwidth(i, server) {
 
     const duration = 8000;
 
@@ -866,39 +1206,38 @@ async function bandwidth(i,server) {
     let completed = 0;
     let totalTime = 0;
 
-    let started = performance.now();
-    let deadline = started+duration;
+    const started = performance.now();
+    const deadline = started + duration;
 
     const streams = 4;
-    const upload = i===1;
+    const upload = i === 1;
 
     const data = upload
-        ? payload(2*1024*1024)
+        ? payload(2 * 1024 * 1024)
         : null;
 
     const timer = setTimeout(
-        ()=>controller.abort(),
+        () => controller.abort(),
         duration
     );
 
-    const tick = setInterval(()=>{
+    const tick = setInterval(() => {
 
-        let elapsed =
-            (performance.now()-started)/1000;
+        const elapsed =
+            (performance.now() - started) / 1000;
 
-        if (elapsed>0) {
-
-            update(i,bytes*8/elapsed/1e6);
+        if (elapsed > 0) {
+            update(i, bytes * 8 / elapsed / 1e6);
         }
 
-    },150);
+    }, 150);
 
     async function loop() {
 
         try {
 
             while (
-                performance.now()<deadline &&
+                performance.now() < deadline &&
                 !controller.signal.aborted
             ) {
 
@@ -908,24 +1247,23 @@ async function bandwidth(i,server) {
                         server,
                         "empty.php",
                         {
-                            method:"POST",
-                            body:data
+                            method: "POST",
+                            body: data
                         },
                         controller.signal
                     );
 
                     if (
                         (await response.arrayBuffer())
-                            .byteLength!==0
+                        .byteLength !== 0
                     ) {
-                        throw Error(
-                            "Respuesta de subida inválida"
-                        );
+                        throw Error("Respuesta de subida inválida");
                     }
 
                     bytes += data.size;
                     completed++;
-                    totalTime = performance.now()-started;
+
+                    totalTime = performance.now() - started;
 
                 } else {
 
@@ -938,20 +1276,18 @@ async function bandwidth(i,server) {
 
                     if (
                         !response.body ||
-                        !response.headers.get("content-type")
-                            ?.includes("application/octet-stream")
+                        !response.headers
+                        .get("content-type")
+                        ?.includes("application/octet-stream")
                     ) {
-                        throw Error(
-                            "Respuesta de descarga inválida"
-                        );
+                        throw Error("Respuesta de descarga inválida");
                     }
 
-                    const reader =
-                        response.body.getReader();
+                    const reader = response.body.getReader();
 
                     while (true) {
 
-                        const {done,value} =
+                        const { done, value } =
                             await reader.read();
 
                         if (done) break;
@@ -959,7 +1295,7 @@ async function bandwidth(i,server) {
                         bytes += value.byteLength;
 
                         totalTime =
-                            performance.now()-started;
+                            performance.now() - started;
                     }
 
                     completed++;
@@ -977,7 +1313,7 @@ async function bandwidth(i,server) {
     try {
 
         await Promise.all(
-            Array.from({length:streams},loop)
+            Array.from({ length: streams }, loop)
         );
 
     } finally {
@@ -988,27 +1324,27 @@ async function bandwidth(i,server) {
     }
 
     if (
-        errors===streams ||
-        bytes===0 ||
-        (upload&&!completed)
+        errors === streams ||
+        bytes === 0 ||
+        (upload && !completed)
     ) {
-
         throw Error(
-            "No se pudo medir "+tests[i].name.toLowerCase()
+            "No se pudo medir " +
+            tests[i].name.toLowerCase()
         );
     }
 
     const elapsed = upload
-        ? totalTime/1000
+        ? totalTime / 1000
         : Math.min(
             duration,
-            performance.now()-started
-        )/1000;
+            performance.now() - started
+        ) / 1000;
 
-    return bytes*8/elapsed/1e6;
+    return bytes * 8 / elapsed / 1e6;
 }
 
-/* PING */
+/* MEDIR PING */
 
 async function ping(server) {
 
@@ -1016,11 +1352,11 @@ async function ping(server) {
 
     const samples = [];
 
-    for (let n=0;n<12;n++) {
+    for (let n = 0; n < 12; n++) {
 
         samples.push(await latency(server));
 
-        update(2,mean(samples));
+        update(2, mean(samples));
 
         await sleep(130);
     }
@@ -1028,7 +1364,7 @@ async function ping(server) {
     return mean(samples);
 }
 
-/* JITTER */
+/* MEDIR JITTER */
 
 async function jitter(server) {
 
@@ -1036,15 +1372,15 @@ async function jitter(server) {
 
     const differences = [];
 
-    for (let n=0;n<18;n++) {
+    for (let n = 0; n < 18; n++) {
 
-        let now = await latency(server);
+        const now = await latency(server);
 
-        differences.push(Math.abs(now-last));
+        differences.push(Math.abs(now - last));
 
         last = now;
 
-        update(3,mean(differences));
+        update(3, mean(differences));
 
         await sleep(130);
     }
@@ -1052,28 +1388,41 @@ async function jitter(server) {
     return mean(differences);
 }
 
-/* CALIDAD DE LA CONEXIÓN */
+/* CLASIFICACIÓN DE LA CONEXIÓN */
 
 function classifyConnection(results) {
 
-    const [download,upload,pingMs,jitterMs] = results;
+    const [
+        download,
+        upload,
+        pingMs,
+        jitterMs
+    ] = results;
 
     if (
-        results.length!==4 ||
-        !results.every(v=>Number.isFinite(v)&&v>=0)
+        results.length !== 4 ||
+        !results.every(v => Number.isFinite(v) && v >= 0)
     ) {
         return null;
     }
 
     const ratings = [
 
-        download>=100?3:download>=25?2:download>=5?1:0,
+        download >= 100 ? 3 :
+        download >= 25 ? 2 :
+        download >= 5 ? 1 : 0,
 
-        upload>=20?3:upload>=5?2:upload>=1?1:0,
+        upload >= 20 ? 3 :
+        upload >= 5 ? 2 :
+        upload >= 1 ? 1 : 0,
 
-        pingMs<=40?3:pingMs<=100?2:pingMs<=200?1:0,
+        pingMs <= 40 ? 3 :
+        pingMs <= 100 ? 2 :
+        pingMs <= 200 ? 1 : 0,
 
-        jitterMs<=10?3:jitterMs<=30?2:jitterMs<=60?1:0
+        jitterMs <= 10 ? 3 :
+        jitterMs <= 30 ? 2 :
+        jitterMs <= 60 ? 1 : 0
     ];
 
     const level = Math.min(...ratings);
@@ -1087,9 +1436,9 @@ function classifyConnection(results) {
 
     const descriptions = [
 
-        "Es probable que encuentres dificultades en alguna actividad que requiera una conexión estable o rápida. La navegación básica o la mensajería podrían funcionar, pero las videollamadas, las descargas, el vídeo en alta resolución o los juegos en línea pueden sufrir interrupciones.",
+        "Es probable que encuentres dificultades al realizar actividades que requieren una conexión rápida o estable. Las videollamadas, las descargas, los vídeos y los videojuegos podrían sufrir interrupciones.",
 
-        "La conexión puede ser suficiente para tareas cotidianas, pero alguna de las mediciones indica que podría tener limitaciones para videoconferencias, videojuegos o varios dispositivos a la vez.",
+        "Tu conexión puede ser suficiente para las tareas cotidianas, pero podría tener limitaciones para videoconferencias, videojuegos o varios dispositivos al mismo tiempo.",
 
         "Debería ser suficiente para ver vídeos en alta definición, realizar videoconferencias y jugar en línea, aunque el uso simultáneo de muchos dispositivos podría afectar al rendimiento.",
 
@@ -1100,7 +1449,7 @@ function classifyConnection(results) {
 
         "La velocidad de descarga puede limitar la reproducción de vídeos y retrasar las descargas.",
 
-        "La velocidad de subida puede dificultar el envío de archivos y la transmisión de tu imagen en las videollamadas.",
+        "La velocidad de subida puede dificultar el envío de archivos y las videollamadas.",
 
         "El ping elevado puede provocar retrasos en los videojuegos y en las comunicaciones en tiempo real.",
 
@@ -1109,93 +1458,100 @@ function classifyConnection(results) {
 
     return {
         level,
-        label:labels[level],
-        description:descriptions[level],
-        limitations:limitations.filter(
-            (_,i)=>ratings[i]===level&&level<=1
+        label: labels[level],
+        description: descriptions[level],
+
+        limitations: limitations.filter(
+            (_, i) => ratings[i] === level && level <= 1
         )
     };
 }
 
-/* ICONO WIFI CON AGUJA */
+/* SÍMBOLO DE CALIDAD */
 
 function qualitySymbol(level) {
 
     const ns = "http://www.w3.org/2000/svg";
 
-    const svg = document.createElementNS(ns,"svg");
+    const svg = document.createElementNS(ns, "svg");
 
     svg.setAttribute(
-        "class","quality-symbol quality-"+level
+        "class",
+        "quality-symbol quality-" + level
     );
 
-    svg.setAttribute("viewBox","0 0 42 32");
-    svg.setAttribute("aria-hidden","true");
+    svg.setAttribute("viewBox", "0 0 42 32");
+    svg.setAttribute("aria-hidden", "true");
 
-    const el = (name,attrs) => {
+    const el = (name, attrs) => {
 
-        const n = document.createElementNS(ns,name);
+        const n = document.createElementNS(ns, name);
 
-        Object.entries(attrs).forEach(
-            ([k,v])=>n.setAttribute(k,String(v))
-        );
+        Object.entries(attrs).forEach(([k, v]) => {
+            n.setAttribute(k, String(v));
+        });
 
         return n;
     };
 
-    const polar = (r,a) => [
-        21+r*Math.sin(a*Math.PI/180),
-        25-r*Math.cos(a*Math.PI/180)
+    const polar = (r, a) => [
+        21 + r * Math.sin(a * Math.PI / 180),
+        25 - r * Math.cos(a * Math.PI / 180)
     ];
 
-    for (const r of [17,10]) {
+    for (const r of [17, 10]) {
 
-        const p = polar(r,-59);
-        const q = polar(r,59);
+        const p = polar(r, -59);
+        const q = polar(r, 59);
 
-        svg.append(el("path",{
-            d:"M "+p.join(" ")+" A "+r+" "+r+
-                " 0 0 1 "+q.join(" "),
-            class:"dial-mark"
+        svg.append(el("path", {
+            d: "M " + p.join(" ") +
+               " A " + r + " " + r +
+               " 0 0 1 " + q.join(" "),
+            class: "dial-mark"
         }));
     }
 
-    const rotation = [-48,-16,16,48][level];
+    const rotation = [-48, -16, 16, 48][level];
 
-    const needle = el("g",{
-        transform:"rotate("+rotation+" 21 25)"
+    const needle = el("g", {
+        transform: "rotate(" + rotation + " 21 25)"
     });
 
-    needle.append(el("path",{
-        d:"M 21 4 L 23.2 25 L 18.8 25 Z",
-        fill:"currentColor",
-        stroke:"#171b20",
-        "stroke-width":3,
-        "stroke-linejoin":"round"
+    needle.append(el("path", {
+        d: "M 21 4 L 23.2 25 L 18.8 25 Z",
+        fill: "currentColor",
+        stroke: "#171b20",
+        "stroke-width": 3,
+        "stroke-linejoin": "round"
     }));
 
-    needle.append(el("path",{
-        d:"M 21 4 L 23.2 25 L 18.8 25 Z",
-        fill:"currentColor",
-        "stroke-linejoin":"round"
+    needle.append(el("path", {
+        d: "M 21 4 L 23.2 25 L 18.8 25 Z",
+        fill: "currentColor",
+        "stroke-linejoin": "round"
     }));
 
-    svg.append(needle,el("circle",{
-        cx:21,
-        cy:25,
-        r:3,
-        fill:"currentColor"
-    }));
+    svg.append(
+        needle,
+        el("circle", {
+            cx: 21,
+            cy: 25,
+            r: 3,
+            fill: "currentColor"
+        })
+    );
 
     return svg;
 }
 
-function showQuality(results,fictional=false) {
+/* MOSTRAR VALORACIÓN FINAL */
+
+function showQuality(results, fictional = false) {
 
     const q = classifyConnection(results);
 
     summary.className = "";
-
     summary.replaceChildren();
 
     if (!q) {
@@ -1221,24 +1577,23 @@ function showQuality(results,fictional=false) {
 
     const strong = document.createElement("strong");
 
-    strong.className = "quality-"+q.level;
+    strong.className = "quality-" + q.level;
     strong.textContent = q.label;
 
-    heading.append(strong,".");
+    heading.append(strong, ".");
 
     const body = document.createElement("p");
 
     body.className = "quality-description";
     body.textContent = q.description;
 
-    summary.append(heading,body);
+    summary.append(heading, body);
 
     if (q.limitations.length) {
 
         const limits = document.createElement("p");
 
         limits.className = "quality-limits";
-
         limits.textContent = q.limitations.join(" ");
 
         summary.append(limits);
@@ -1249,7 +1604,7 @@ function showQuality(results,fictional=false) {
     note.className = "quality-note";
 
     note.textContent =
-        "Valoración orientativa basada en las cuatro mediciones; la métrica más limitante determina la categoría. El rendimiento real depende también de los dispositivos y del uso.";
+        "Valoración orientativa basada en las cuatro mediciones.";
 
     summary.append(note);
 
@@ -1266,7 +1621,7 @@ function showQuality(results,fictional=false) {
     }
 }
 
-/* PRUEBA REAL */
+/* EJECUTAR PRUEBA REAL */
 
 async function run() {
 
@@ -1274,31 +1629,29 @@ async function run() {
 
     $("testLab").hidden = true;
 
-    $("labToggle").setAttribute("aria-expanded","false");
+    $("labToggle").setAttribute(
+        "aria-expanded",
+        "false"
+    );
 
     $("labRun").disabled = true;
 
     failures.length = 0;
-
     modes.clear();
 
     $("diagnostics").hidden = true;
 
     button.disabled = true;
-
     button.textContent = "PRUEBA EN CURSO";
 
     summary.className = "";
     summary.textContent = "";
-
     serverText.textContent = "";
 
     dashboard.className = "";
-
     dashboard.replaceChildren(gauge(0));
 
     document.querySelectorAll(".step").forEach(el => {
-
         el.className = "step";
     });
 
@@ -1323,7 +1676,7 @@ async function run() {
             selected = candidate;
 
             serverText.textContent =
-                "Servidor: "+selected.name;
+                "Servidor: " + selected.name;
 
             statusText.textContent =
                 "Comprobando descarga y subida del servidor…";
@@ -1334,23 +1687,21 @@ async function run() {
 
                 const results = [];
 
-                for (let i=0;i<4;i++) {
+                for (let i = 0; i < 4; i++) {
 
                     phase(i);
 
                     await sleep(350);
 
                     const value = await (
-                        i<2
-                            ? bandwidth(i,selected)
-                            : i===2
-                                ? ping(selected)
-                                : jitter(selected)
+                        i < 2 ? bandwidth(i, selected) :
+                        i === 2 ? ping(selected) :
+                        jitter(selected)
                     );
 
                     results.push(value);
 
-                    update(i,value);
+                    update(i, value);
 
                     await sleep(850);
                 }
@@ -1358,11 +1709,13 @@ async function run() {
                 dashboard.className = "results";
 
                 dashboard.replaceChildren(
-                    ...results.map((v,i)=>gauge(i,v))
+                    ...results.map((v, i) => gauge(i, v))
                 );
 
                 document.querySelectorAll(".step")
-                    .forEach(el=>el.className="step done");
+                    .forEach(el => {
+                        el.className = "step done";
+                    });
 
                 statusText.textContent =
                     "RESULTADOS DE LA PRUEBA";
@@ -1376,10 +1729,9 @@ async function run() {
             } catch (e) {
 
                 failures.push(
-                    selected.name+": "+(e.message||e.name)
+                    selected.name + ": " +
+                    (e.message || e.name)
                 );
-
-                console.warn(selected.name,e);
 
                 statusText.textContent =
                     "Servidor no disponible. Probando otro…";
@@ -1401,26 +1753,25 @@ async function run() {
             "No se ha podido completar la prueba";
 
         summary.className = "";
-
         summary.textContent = e.message;
 
         $("diagnostics").hidden = false;
 
         $("details").textContent =
-            "Origen: "+location.protocol+"\n"+
-            failures.join("\n");
+            "Origen: " + location.protocol +
+            "\n" + failures.join("\n");
 
         document.querySelectorAll(".step")
-            .forEach(el=>el.className="step");
+            .forEach(el => {
+                el.className = "step";
+            });
 
         dashboard.className = "";
-
         dashboard.replaceChildren(gauge(0));
 
     } finally {
 
         button.disabled = false;
-
         $("labRun").disabled = false;
 
         button.textContent = "REPETIR PRUEBA";
@@ -1430,12 +1781,10 @@ async function run() {
 /* TEST LAB */
 
 const labPanel = $("testLab");
-
 const labToggle = $("labToggle");
-
 const labRun = $("labRun");
 
-labToggle.addEventListener("click",()=>{
+labToggle.addEventListener("click", () => {
 
     labPanel.hidden = !labPanel.hidden;
 
@@ -1445,28 +1794,31 @@ labToggle.addEventListener("click",()=>{
     );
 });
 
-labRun.addEventListener("click",async()=>{
+labRun.addEventListener("click", async () => {
 
     if (button.disabled) return;
 
     const values = [
+
         "labDownload",
         "labUpload",
         "labPing",
         "labJitter"
-    ].map(id=>$(id).valueAsNumber);
+
+    ].map(id => $(id).valueAsNumber);
 
     if (
-        values.some(v=>!Number.isFinite(v)||v<0)
+        values.some(v => !Number.isFinite(v) || v < 0)
     ) {
 
-        alert("Introduce cuatro valores válidos y no negativos.");
+        alert(
+            "Introduce cuatro valores válidos y no negativos."
+        );
 
         return;
     }
 
     button.disabled = true;
-
     labRun.disabled = true;
 
     button.textContent = "SIMULACIÓN EN CURSO";
@@ -1474,13 +1826,13 @@ labRun.addEventListener("click",async()=>{
     labPanel.hidden = true;
 
     labToggle.setAttribute(
-        "aria-expanded","false"
+        "aria-expanded",
+        "false"
     );
 
     $("diagnostics").hidden = true;
 
     summary.className = "";
-
     summary.textContent = "";
 
     serverText.textContent =
@@ -1488,23 +1840,23 @@ labRun.addEventListener("click",async()=>{
 
     try {
 
-        for (let i=0;i<4;i++) {
+        for (let i = 0; i < 4; i++) {
 
             phase(i);
 
             statusText.textContent =
-                "Simulando "+
-                tests[i].name.toLowerCase()+
+                "Simulando " +
+                tests[i].name.toLowerCase() +
                 " (datos ficticios)…";
 
-            for (let j=0;j<=40;j++) {
+            for (let j = 0; j <= 40; j++) {
 
-                update(i,values[i]*(j/40));
+                update(i, values[i] * (j / 40));
 
                 await sleep(40);
             }
 
-            update(i,values[i]);
+            update(i, values[i]);
 
             await sleep(800);
         }
@@ -1512,88 +1864,35 @@ labRun.addEventListener("click",async()=>{
         dashboard.className = "results";
 
         dashboard.replaceChildren(
-            ...values.map((v,i)=>gauge(i,v))
+            ...values.map((v, i) => gauge(i, v))
         );
 
         document.querySelectorAll(".step")
-            .forEach(el=>el.className="step done");
+            .forEach(el => {
+                el.className = "step done";
+            });
 
         statusText.textContent =
             "RESULTADOS FICTICIOS · TEST LAB";
 
-        showQuality(values,true);
+        showQuality(values, true);
 
     } finally {
 
         button.disabled = false;
-
         labRun.disabled = false;
 
         button.textContent = "INICIAR PRUEBA REAL";
     }
 });
 
-/* INICIALIZACIÓN */
+/* INICIAR PÁGINA */
 
-button.addEventListener("click",run);
+button.addEventListener("click", run);
 
 dashboard.appendChild(gauge(0));
 
 </script>
-<script>
-function convertPing(ms) {
-    if (ms >= 86400000) {
-        const value = ms / 86400000;
-        const max = Math.max(
-            10,
-            10 ** Math.ceil(Math.log10(value))
-        );
 
-        return { value, unit: "d", max };
-    }
-
-    if (ms >= 3600000) {
-        return {
-            value: ms / 3600000,
-            unit: "h",
-            max: 24
-        };
-    }
-
-    if (ms >= 60000) {
-        return {
-            value: ms / 60000,
-            unit: "min",
-            max: 60
-        };
-    }
-
-    if (ms >= 1000) {
-        return {
-            value: ms / 1000,
-            unit: "s",
-            max: 60
-        };
-    }
-
-    return {
-        value: ms,
-        unit: "ms",
-        max: ms <= 100 ? 100 :
-             ms <= 200 ? 200 :
-             ms <= 500 ? 500 : 1000
-    };
-}
-
-const originalDisplayMetric = displayMetric;
-
-displayMetric = function(i, raw) {
-    if (i === 2) {
-        return convertPing(raw);
-    }
-
-    return originalDisplayMetric(i, raw);
-};
-</script>
 </body>
 </html>
