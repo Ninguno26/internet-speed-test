@@ -595,5 +595,191 @@ button.addEventListener("click",run);dashboard.appendChild(gauge(0));
 
 })();
 </script>
+ 
+<script>
+(function () {
+
+    const units = [
+        "Mbps", "Gbps", "Tbps", "Pbps",
+        "Ebps", "Zbps", "Ybps", "Rbps", "Qtbs"
+    ];
+
+    const english = [
+        "", "K", "M", "B", "T", "QA", "QI",
+        "SEX", "SEP", "OCT", "NON", "DEC",
+        "UND", "DUOD", "TRECD", "CUATRZD"
+    ];
+
+    const european = [
+        "", "K", "M", "K M", "B", "K B",
+        "T", "K T", "QA", "K QA",
+        "QI", "K QI", "SEX", "K SEX",
+        "SEP", "K SEP", "OCT", "K OCT",
+        "NON", "K NON", "DEC", "K DEC",
+        "UND", "K UND", "DUOD", "K DUOD",
+        "TRECD", "K TRECD", "CUATRZD"
+    ];
+
+    let europeanMode = true;
+
+    const selector = document.createElement("div");
+
+    selector.style.cssText =
+        "margin:20px auto;color:#aab4c0;font-size:13px";
+
+    selector.innerHTML = `
+        <label style="cursor:pointer">
+            Sistema europeo
+            <input id="numberSystem" type="checkbox"
+                style="accent-color:#22d3ee;cursor:pointer">
+            Sistema inglés
+        </label>
+    `;
+
+    button.insertAdjacentElement("afterend", selector);
+
+    function convertSpeed(mbps) {
+
+        let value = mbps;
+        let index = 0;
+        let prefix = 0;
+
+        const prefixes = europeanMode
+            ? european
+            : english;
+
+        while (value >= 1000 && index < units.length - 1) {
+            value /= 1000;
+            index++;
+        }
+
+        if (index === units.length - 1) {
+
+            while (
+                value >= 1000 &&
+                prefix < prefixes.length - 1
+            ) {
+                value /= 1000;
+                prefix++;
+            }
+
+            return {
+                value,
+                unit: prefix === 0
+                    ? "Qtbs"
+                    : prefixes[prefix] + " Qtbs"
+            };
+        }
+
+        return {
+            value,
+            unit: units[index]
+        };
+    }
+
+    const originalGauge = gauge;
+    const originalUpdate = update;
+
+    gauge = function (i, value = 0, max) {
+
+        if (i !== 0 && i !== 1) {
+            return originalGauge(i, value, max);
+        }
+
+        const converted = convertSpeed(value);
+
+        let maximum = 1000;
+
+        while (converted.value > maximum) {
+            maximum *= 10;
+        }
+
+        const element = originalGauge(
+            i, converted.value, maximum
+        );
+
+        element.dataset.speedUnit = converted.unit;
+        element.dataset.rawMbps = value;
+
+        element.querySelectorAll("text").forEach(text => {
+            if (text.textContent.trim() === "Mbps") {
+                text.textContent = converted.unit;
+            }
+        });
+
+        element.querySelector("svg").setAttribute(
+            "aria-label",
+            tests[i].name + ": " +
+            converted.value.toFixed(2) + " " +
+            converted.unit
+        );
+
+        return element;
+    };
+
+    update = function (i, value) {
+
+        if (i !== 0 && i !== 1) {
+            originalUpdate(i, value);
+            return;
+        }
+
+        if (!Number.isFinite(value) || value < 0) return;
+
+        const converted = convertSpeed(value);
+
+        const element =
+            document.getElementById("gauge-" + i);
+
+        if (!element) return;
+
+        element.dataset.rawMbps = value;
+
+        if (
+            element.dataset.speedUnit !== converted.unit ||
+            converted.value > Number(element.dataset.max)
+        ) {
+            element.replaceWith(gauge(i, value));
+            return;
+        }
+
+        const max = Number(element.dataset.max);
+
+        element.querySelector(".needle").style.transform =
+            `rotate(${135 + converted.value / max * 270}deg)`;
+
+        element.querySelector(".digital").textContent =
+            converted.value.toFixed(2);
+
+        element.querySelector("svg").setAttribute(
+            "aria-label",
+            tests[i].name + ": " +
+            converted.value.toFixed(2) + " " +
+            converted.unit
+        );
+    };
+
+    document.getElementById("numberSystem").onchange =
+        function () {
+
+            europeanMode = !this.checked;
+
+            for (let i = 0; i < 2; i++) {
+
+                const element =
+                    document.getElementById("gauge-" + i);
+
+                if (element &&
+                    element.dataset.rawMbps !== undefined) {
+
+                    element.replaceWith(
+                        gauge(i, Number(element.dataset.rawMbps))
+                    );
+                }
+            }
+        };
+
+})();
+</script>
 </body>
 </html>
