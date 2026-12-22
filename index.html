@@ -397,6 +397,7 @@ footer {
 
 <script>
 
+
 "use strict";
 
 /* SERVIDORES REALES */
@@ -590,6 +591,13 @@ function convertPing(ms) {
     const decada = año * 10;
     const siglo = año * 100;
 
+    // POTENCIAS: a partir de 1000 siglos.
+    if (ms >= siglo * 1000) {
+        const value = Number(ms.toExponential().split("e")[1]);
+        const max = 10 ** String(value).length;
+        return { value, unit: "10^...", max };
+    }
+
     // SIGLOS
 
     if (ms >= siglo) {
@@ -756,7 +764,7 @@ function gauge(i, raw = 0) {
     const value = m.value;
     const max = m.max;
 
-    const digital = formatSpeed(value, i < 2);
+    const digital = m.unit === "10^..." ? String(value) : formatSpeed(value, i < 2);
 
     let marks = "";
     let numbers = "";
@@ -938,7 +946,7 @@ function update(i, raw) {
     el.querySelector(".needle").style.transform =
         `rotate(${135 + Math.min(m.value / max, 1) * 270}deg)`;
 
-    const digital = formatSpeed(m.value, i < 2);
+    const digital = m.unit === "10^..." ? String(m.value) : formatSpeed(m.value, i < 2);
 
     const label = el.querySelector(".digital");
 
@@ -1859,146 +1867,47 @@ labToggle.addEventListener("click", () => {
     );
 });
 
-labRun.addEventListener("click", async () => {
-
-    if (button.disabled) return;
-
-    const values = [
-
-        "labDownload",
-        "labUpload",
-        "labPing",
-        "labJitter"
-
-    ].map(id => $(id).valueAsNumber);
-
-    if (
-        values.some(v => !Number.isFinite(v) || v < 0)
-    ) {
-
-        alert(
-            "Introduce cuatro valores válidos y no negativos."
-        );
-
-        return;
-    }
-
-    button.disabled = true;
-    labRun.disabled = true;
-
-    button.textContent = "SIMULACIÓN EN CURSO";
-
-    labPanel.hidden = true;
-
-    labToggle.setAttribute(
-        "aria-expanded",
-        "false"
-    );
-
-    $("diagnostics").hidden = true;
-
-    summary.className = "";
-    summary.textContent = "";
-
-    serverText.textContent =
-        "Servidor: Test Lab · GitHub (datos ficticios)";
-
-    try {
-
-        for (let i = 0; i < 4; i++) {
-
-            phase(i);
-
-            statusText.textContent =
-                "Simulando " +
-                tests[i].name.toLowerCase() +
-                " (datos ficticios)…";
-
-            for (let j = 0; j <= 40; j++) {
-
-                update(i, values[i] * (j / 40));
-
-                await sleep(40);
-            }
-
-            update(i, values[i]);
-
-            await sleep(800);
-        }
-
-        dashboard.className = "results";
-
-        dashboard.replaceChildren(
-            ...values.map((v, i) => gauge(i, v))
-        );
-
-        document.querySelectorAll(".step")
-            .forEach(el => {
-                el.className = "step done";
-            });
-
-        statusText.textContent =
-            "RESULTADOS FICTICIOS · TEST LAB";
-
-        showQuality(values, true);
-
-    } finally {
-
-        button.disabled = false;
-        labRun.disabled = false;
-
-        button.textContent = "INICIAR PRUEBA REAL";
-    }
-});
-
 /* INICIAR PÁGINA */
 
 button.addEventListener("click", run);
 
 dashboard.appendChild(gauge(0));
 
-</script>
 
-    <script>
-{
-    const previousMetric = displayMetric;
+function powerGauge(i, exponent) {
+    const exp = BigInt(exponent);
+    const max = 10n ** BigInt(exp.toString().length);
 
-    displayMetric = function(i, raw) {
+    const el = gauge(i, 0);
+    const svg = el.querySelector("svg");
+    const ticks = svg.querySelectorAll("text");
 
-        if (i !== 2 && i !== 3) {
-            return previousMetric(i, raw);
-        }
+    for (let n = 0; n <= 10; n++) {
+        const tick = ((max * BigInt(n)) / 10n).toString();
+        ticks[n].textContent = tick.length > 7
+            ? tick[0] + "e" + (tick.length - 1)
+            : tick;
+    }
 
-        const units = [
-            [3153600000000, "si", 10],
-            [315360000000, "de", 10],
-            [157680000000, "l", 2],
-            [31536000000, "a", 5],
-            [2592000000, "m", 13],
-            [86400000, "d", 30],
-            [3600000, "h", 24],
-            [60000, "min", 60],
-            [1000, "s", 60],
-            [1, "ms", 1000]
-        ];
+    const fraction = Number(exp * 1000000n / max) / 1000000;
+    el.querySelector(".needle").style.transform =
+        `rotate(${135 + fraction * 270}deg)`;
 
-        for (const [divisor, unit, scale] of units) {
+    el.querySelector(".unit").textContent = "10^...";
+    const digital = el.querySelector(".digital");
+    digital.textContent = exp.toString();
 
-            if (raw >= divisor || unit === "ms") {
+    if (digital.textContent.length > 9) {
+        digital.setAttribute("textLength", "72");
+        digital.setAttribute("lengthAdjust", "spacingAndGlyphs");
+    }
 
-                const value = raw / divisor;
-
-                const max = value > scale
-                    ? 10 ** Math.ceil(Math.log10(value))
-                    : scale;
-
-                return { value, unit, max };
-            }
-        }
-    };
+    el.dataset.speedUnit = "10^...";
+    svg.setAttribute("aria-label", tests[i].name + ": 10^" + exp + " ms");
+    return el;
 }
-</script>
-<script>
+
+
 {
     const hugeResults = new Map();
 
@@ -2347,118 +2256,7 @@ dashboard.appendChild(gauge(0));
         hugeResults.clear();
     }, true);
 }
-</script>
-<script>
-const powerOriginalGauge = gauge;
-const powerOriginalUpdate = update;
-const powerLimit = 3153600000000000;
 
-function powerGauge(i, exponent) {
-
-    const exp = BigInt(exponent);
-
-    const max = 10n ** BigInt(exp.toString().length);
-
-    const el = powerOriginalGauge(i, 0);
-
-    const svg = el.querySelector("svg");
-    const ticks = svg.querySelectorAll("text");
-
-    for (let n = 0; n <= 10; n++) {
-
-        const tick = (
-            max * BigInt(n) / 10n
-        ).toString();
-
-        ticks[n].textContent = tick.length > 7
-            ? tick[0] + "e" + (tick.length - 1)
-            : tick;
-    }
-
-    const fraction = Number(
-        exp * 1000000n / max
-    ) / 1000000;
-
-    el.querySelector(".needle").style.transform =
-        `rotate(${135 + fraction * 270}deg)`;
-
-    el.querySelector(".unit").textContent = "10^...";
-
-    const digital = el.querySelector(".digital");
-
-    digital.textContent = exp.toString();
-
-    if (digital.textContent.length > 9) {
-
-        digital.setAttribute("textLength", "72");
-
-        digital.setAttribute(
-            "lengthAdjust",
-            "spacingAndGlyphs"
-        );
-    }
-
-    el.dataset.speedUnit = "10^...";
-
-    svg.setAttribute(
-        "aria-label",
-        tests[i].name + ": 10^" + exp + " ms"
-    );
-
-    return el;
-}
-
-gauge = function(i, raw = 0) {
-
-    if (
-        (i === 2 || i === 3) &&
-        Number.isFinite(raw) &&
-        raw >= powerLimit
-    ) {
-
-        const e = BigInt(
-            raw.toExponential().split("e")[1]
-        );
-
-        const el = powerGauge(i, e);
-
-        el.dataset.rawMbps = raw;
-
-        return el;
-    }
-
-    return powerOriginalGauge(i, raw);
-};
-
-update = function(i, raw) {
-
-    if (
-        (i === 2 || i === 3) &&
-        Number.isFinite(raw) &&
-        raw >= powerLimit
-    ) {
-
-        const el = document.getElementById("gauge-" + i);
-
-        const e = BigInt(
-            raw.toExponential().split("e")[1]
-        );
-
-        if (el) {
-
-            if (
-                el.dataset.speedUnit !== "10^..." ||
-                el.querySelector(".digital").textContent !== e.toString()
-            ) {
-                el.replaceWith(gauge(i, raw));
-            }
-        }
-
-        return;
-    }
-
-    return powerOriginalUpdate(i, raw);
-};
 </script>
 </body>
 </html>
