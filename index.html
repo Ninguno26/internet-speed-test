@@ -2348,5 +2348,117 @@ dashboard.appendChild(gauge(0));
     }, true);
 }
 </script>
+<script>
+const powerOriginalGauge = gauge;
+const powerOriginalUpdate = update;
+const powerLimit = 3153600000000000;
+
+function powerGauge(i, exponent) {
+
+    const exp = BigInt(exponent);
+
+    const max = 10n ** BigInt(exp.toString().length);
+
+    const el = powerOriginalGauge(i, 0);
+
+    const svg = el.querySelector("svg");
+    const ticks = svg.querySelectorAll("text");
+
+    for (let n = 0; n <= 10; n++) {
+
+        const tick = (
+            max * BigInt(n) / 10n
+        ).toString();
+
+        ticks[n].textContent = tick.length > 7
+            ? tick[0] + "e" + (tick.length - 1)
+            : tick;
+    }
+
+    const fraction = Number(
+        exp * 1000000n / max
+    ) / 1000000;
+
+    el.querySelector(".needle").style.transform =
+        `rotate(${135 + fraction * 270}deg)`;
+
+    el.querySelector(".unit").textContent = "10^...";
+
+    const digital = el.querySelector(".digital");
+
+    digital.textContent = exp.toString();
+
+    if (digital.textContent.length > 9) {
+
+        digital.setAttribute("textLength", "72");
+
+        digital.setAttribute(
+            "lengthAdjust",
+            "spacingAndGlyphs"
+        );
+    }
+
+    el.dataset.speedUnit = "10^...";
+
+    svg.setAttribute(
+        "aria-label",
+        tests[i].name + ": 10^" + exp + " ms"
+    );
+
+    return el;
+}
+
+gauge = function(i, raw = 0) {
+
+    if (
+        (i === 2 || i === 3) &&
+        Number.isFinite(raw) &&
+        raw >= powerLimit
+    ) {
+
+        const e = BigInt(
+            raw.toExponential().split("e")[1]
+        );
+
+        const el = powerGauge(i, e);
+
+        el.dataset.rawMbps = raw;
+
+        return el;
+    }
+
+    return powerOriginalGauge(i, raw);
+};
+
+update = function(i, raw) {
+
+    if (
+        (i === 2 || i === 3) &&
+        Number.isFinite(raw) &&
+        raw >= powerLimit
+    ) {
+
+        const el = document.getElementById("gauge-" + i);
+
+        const e = BigInt(
+            raw.toExponential().split("e")[1]
+        );
+
+        if (el) {
+
+            if (
+                el.dataset.speedUnit !== "10^..." ||
+                el.querySelector(".digital").textContent !== e.toString()
+            ) {
+                el.replaceWith(gauge(i, raw));
+            }
+        }
+
+        return;
+    }
+
+    return powerOriginalUpdate(i, raw);
+};
+</script>
 </body>
 </html>
