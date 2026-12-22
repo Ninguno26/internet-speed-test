@@ -2120,6 +2120,9 @@ dashboard.appendChild(gauge(0));
     // Crear velocímetro para números gigantes.
 
     function hugeGauge(i, number) {
+        if (i === 2 || i === 3) {
+    return powerGauge(i, number.exponent);
+}
 
         const converted = convertHuge(i, number);
 
