@@ -593,9 +593,9 @@ function convertPing(ms) {
 
     // POTENCIAS: a partir de 1000 siglos.
     if (ms >= siglo * 1000) {
-        const value = Number(ms.toExponential().split("e")[1]);
+        const value = Number((ms / siglo).toExponential().split("e")[1]);
         const max = 10 ** String(value).length;
-        return { value, unit: "10^...", max };
+        return { value, unit: "10^... si", max };
     }
 
     // SIGLOS
@@ -764,7 +764,7 @@ function gauge(i, raw = 0) {
     const value = m.value;
     const max = m.max;
 
-    const digital = m.unit === "10^..." ? String(value) : formatSpeed(value, i < 2);
+    const digital = m.unit === "10^... si" ? String(value) : formatSpeed(value, i < 2);
 
     let marks = "";
     let numbers = "";
@@ -946,7 +946,7 @@ function update(i, raw) {
     el.querySelector(".needle").style.transform =
         `rotate(${135 + Math.min(m.value / max, 1) * 270}deg)`;
 
-    const digital = m.unit === "10^..." ? String(m.value) : formatSpeed(m.value, i < 2);
+    const digital = m.unit === "10^... si" ? String(m.value) : formatSpeed(m.value, i < 2);
 
     const label = el.querySelector(".digital");
 
@@ -1893,7 +1893,7 @@ function powerGauge(i, exponent) {
     el.querySelector(".needle").style.transform =
         `rotate(${135 + fraction * 270}deg)`;
 
-    el.querySelector(".unit").textContent = "10^...";
+    el.querySelector(".unit").textContent = "10^... si";
     const digital = el.querySelector(".digital");
     digital.textContent = exp.toString();
 
@@ -1902,8 +1902,8 @@ function powerGauge(i, exponent) {
         digital.setAttribute("lengthAdjust", "spacingAndGlyphs");
     }
 
-    el.dataset.speedUnit = "10^...";
-    svg.setAttribute("aria-label", tests[i].name + ": 10^" + exp + " ms");
+    el.dataset.speedUnit = "10^... si";
+    svg.setAttribute("aria-label", tests[i].name + ": 10^" + exp + " si");
     return el;
 }
 
@@ -2030,7 +2030,7 @@ function powerGauge(i, exponent) {
 
     function hugeGauge(i, number) {
         if (i === 2 || i === 3) {
-    return powerGauge(i, number.exponent);
+    return powerGauge(i, convertHuge(i, number).exponent);
 }
 
         const converted = convertHuge(i, number);
